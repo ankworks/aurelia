@@ -25,20 +25,22 @@ to become an assistant.
 
 Current state: **M0 — repository and Chromium architecture.** The Chromium pin,
 the overlay/patch mechanism and the verification tooling work and are tested; the
-browser itself does not exist yet. Full item-by-item detail:
+browser itself does not exist yet. Since [run #19](https://github.com/ankworks/aurelia/actions/runs/43002909521)
+(2026-11-11) the pinned checkout also syncs and the GN graph configures on a
+hosted Windows runner; nothing has been compiled. Full item-by-item detail:
 [docs/PROJECT-STATUS.md](docs/PROJECT-STATUS.md).
 
-| Area                                                                     | State                                                                     |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Chromium pin (exact revision, verified)                                  | **TESTED** — `155.0.8059.40` @ `cfaadc5a132d` (stable channel)            |
-| Overlay + patch mechanism (26 inserted lines in 8 upstream files)        | **TESTED** — verified against the pinned upstream revision                |
-| Reproducible checkout tooling                                            | **IMPLEMENTED** — never run against a real checkout                       |
-| `chrome://aurelia` WebUI (C++ + TS/CSS)                                  | **SCAFFOLDED** — written, not compiled                                    |
-| GN integration                                                           | **SCAFFOLDED** — follows upstream's `webui_gallery` pattern; not compiled |
-| Fast CI, supply-chain and secret checks                                  | **TESTED**                                                                |
-| Privacy policies (omnibox, secure DNS, tracking parameters, preferences) | **IMPLEMENTED** — unit-tested, not wired into a browser                   |
-| Browser shell (tabs, omnibox UI, command palette)                        | **NOT STARTED**                                                           |
-| Ad/tracker blocking, sync, enterprise, installer, translation            | **NOT STARTED** / **SCAFFOLDED** (design + threat models only)            |
+| Area                                                                     | State                                                                                                                                                                              |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chromium pin (exact revision, verified)                                  | **TESTED** — `155.0.8059.40` @ `cfaadc5a132d` (stable channel)                                                                                                                     |
+| Overlay + patch mechanism (26 inserted lines in 8 upstream files)        | **TESTED** — verified against the pinned upstream revision                                                                                                                         |
+| Reproducible checkout tooling                                            | **TESTED** — shallow sync of the pinned checkout succeeded on a GitHub-hosted Windows runner ([run #19](https://github.com/ankworks/aurelia/actions/runs/43002909521), 2026-11-11) |
+| `chrome://aurelia` WebUI (C++ + TS/CSS)                                  | **SCAFFOLDED** — written, not compiled                                                                                                                                             |
+| GN integration                                                           | **SCAFFOLDED** — graph configured and `gn check`-verified in run #19; not compiled                                                                                                 |
+| Fast CI, supply-chain and secret checks                                  | **TESTED** — green on push (runs #114, #115)                                                                                                                                       |
+| Privacy policies (omnibox, secure DNS, tracking parameters, preferences) | **IMPLEMENTED** — unit-tested, not wired into a browser                                                                                                                            |
+| Browser shell (tabs, omnibox UI, command palette)                        | **NOT STARTED**                                                                                                                                                                    |
+| Ad/tracker blocking, sync, enterprise, installer, translation            | **NOT STARTED** / **SCAFFOLDED** (design + threat models only)                                                                                                                     |
 
 Status vocabulary: NOT STARTED · SCAFFOLDED · IMPLEMENTED · INTEGRATED ·
 TESTED · VERIFIED. Nothing is called complete below IMPLEMENTED+TESTED, and no
