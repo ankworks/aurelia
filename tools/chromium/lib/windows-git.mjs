@@ -117,7 +117,11 @@ export function pathEntries(env = {}, platform = process.platform) {
   if (key === undefined || typeof env[key] !== 'string') {
     return [];
   }
-  const delimiter = platform === 'win32' ? ';' : path.delimiter;
+  // The delimiter belongs to the platform being simulated, not to the host
+  // running this function: path.delimiter is ";" on a Windows host, which
+  // would silently break pathEntries(env, 'linux') there.
+  const delimiter =
+    platform === 'win32' ? path.win32.delimiter : path.posix.delimiter;
   return env[key].split(delimiter).filter((entry) => entry.length > 0);
 }
 
