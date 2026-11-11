@@ -16,6 +16,49 @@ import './command-palette.js';
 
 // Initialize the harness
 document.addEventListener('DOMContentLoaded', () => {
+  // Build the appended sections first: the wiring below queries them
+  // (theme buttons) and reads their elements (#theme-display).
+  // Add New Tab preview
+  const newtabSection = document.createElement('section');
+  newtabSection.innerHTML = `
+    <h2>New Tab Preview</h2>
+    <p class="lede">UI Lab preview of Aurelia's new tab page. This is NOT the browser.</p>
+    <div class="preview-frame">
+      <aurelia-newtab></aurelia-newtab>
+    </div>
+  `;
+
+  const commandPaletteSection = document.createElement('section');
+  commandPaletteSection.innerHTML = `
+    <h2>Command Palette Preview</h2>
+    <p class="lede">Click the button below or press Ctrl+K to open the command palette preview.</p>
+    <div class="controls">
+      <button onclick="document.querySelector('aurelia-newtab')?.openCommandPalette()" type="button">Open Command Palette (Ctrl+K)</button>
+    </div>
+  `;
+
+  const main = document.querySelector('main');
+  if (main) {
+    main.appendChild(newtabSection);
+    main.appendChild(commandPaletteSection);
+  }
+
+  // Add theme display
+  const themeSection = document.createElement('section');
+  themeSection.innerHTML = `
+    <h2>Theme & Accessibility</h2>
+    <p class="lede">Test theme switching and accessibility features.</p>
+    <div class="controls">
+      <button type="button" data-theme="light">Light</button>
+      <button type="button" data-theme="dark">Dark</button>
+      <button type="button" data-theme="system">System</button>
+    </div>
+    <div id="theme-display" style="margin-top: 12px; color: var(--aurelia-color-text-muted); font-size: 12px;"></div>
+  `;
+  if (main) {
+    main.appendChild(themeSection);
+  }
+
   // Set up theme switching
   const themeButtons = document.querySelectorAll('[data-theme]');
   themeButtons.forEach((button) => {
@@ -105,7 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderSwatches('surfaces', [
     ...tokens.color.surfaces,
     ...tokens.color.texts,
-    ...tokens.color.accent,
+    ...tokens.color.accents,
     ...tokens.color.borders,
   ]);
 
@@ -132,48 +175,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window
     .matchMedia('(prefers-reduced-motion: reduce)')
     .addEventListener('change', updateThemeDisplay);
-
-  // Add New Tab preview
-  const newtabSection = document.createElement('section');
-  newtabSection.innerHTML = `
-    <h2>New Tab Preview</h2>
-    <p class="lede">UI Lab preview of Aurelia's new tab page. This is NOT the browser.</p>
-    <div class="preview-frame">
-      <aurelia-newtab></aurelia-newtab>
-    </div>
-  `;
-
-  const commandPaletteSection = document.createElement('section');
-  commandPaletteSection.innerHTML = `
-    <h2>Command Palette Preview</h2>
-    <p class="lede">Click the button below or press Ctrl+K to open the command palette preview.</p>
-    <div class="controls">
-      <button onclick="document.querySelector('aurelia-newtab')?.openCommandPalette()" type="button">Open Command Palette (Ctrl+K)</button>
-    </div>
-  `;
-
-  const main = document.querySelector('main');
-  if (main) {
-    main.appendChild(newtabSection);
-    main.appendChild(commandPaletteSection);
-  }
-
-  // Add theme display
-  const themeSection = document.createElement('section');
-  themeSection.innerHTML = `
-    <h2>Theme & Accessibility</h2>
-    <p class="lede">Test theme switching and accessibility features.</p>
-    <div class="controls">
-      <button type="button" data-theme="light">Light</button>
-      <button type="button" data-theme="dark">Dark</button>
-      <button type="button" data-theme="system">System</button>
-    </div>
-    <div id="theme-display" style="margin-top: 12px; color: var(--aurelia-color-text-muted); font-size: 12px;"></div>
-    <div id="motion-mode" style="margin-top: 4px; color: var(--aurelia-color-text-muted); font-size: 12px;"></div>
-  `;
-  if (main) {
-    main.appendChild(themeSection);
-  }
 
   console.log(
     'UI Lab initialized - DEVELOPMENT HARNESS - NOT THE AURELIA BROWSER',
