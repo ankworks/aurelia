@@ -348,7 +348,15 @@ export function volumeRootOf(targetPath, { platform = process.platform } = {}) {
   // preparation only ever handles Windows paths, and the helpers must stay
   // unit-testable on POSIX developers machines.
   const hasWindowsDrive = /^[a-zA-Z]:([\\/]|$)/.test(raw);
-  if (hasWindowsDrive || raw.startsWith('\\\\') || platform === 'win32') {
+  // A POSIX-shaped absolute path stays POSIX even when the host is Windows,
+  // so the helper behaves the same everywhere: the shape decides, not the
+  // machine running the test.
+  const posixShaped = raw.startsWith('/');
+  if (
+    hasWindowsDrive ||
+    raw.startsWith('\\\\') ||
+    (platform === 'win32' && !posixShaped)
+  ) {
     const normalized = path.win32.normalize(raw.replaceAll('/', '\\'));
     const drive = /^([a-zA-Z]:)/.exec(normalized);
     if (drive !== null) {
