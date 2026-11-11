@@ -38,6 +38,9 @@ describe('pinned GN target verification', () => {
     const rows = verifyGnTargets({
       srcDir: '/checkout/src',
       outDir: '/checkout/src/out/Aurelia',
+      // POSIX input paths need the POSIX path API; the default follows the
+      // host, so without this the assertion depends on where the test runs.
+      pathApi: path.posix,
       targets: [actionSpec],
       runDesc: (args) => {
         seen.push(args);
