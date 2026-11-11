@@ -149,7 +149,13 @@ describe('legacy build-plan tooling', () => {
     const compile = low
       .flatMap((stage) => stage.commands)
       .find((command) => command.file === 'autoninja');
-    expect(compile.args).toEqual(['-C', 'out/Release', '-j', '1', 'chrome']);
+    expect(compile.args).toEqual([
+      '-C',
+      path.join('out', 'Release'),
+      '-j',
+      '1',
+      'chrome',
+    ]);
   });
 
   it('leaves ninja unbounded only in the documented dev profile', () => {
@@ -157,7 +163,7 @@ describe('legacy build-plan tooling', () => {
     const compile = dev
       .flatMap((stage) => stage.commands)
       .find((command) => command.file === 'autoninja');
-    expect(compile.args).toEqual(['-C', 'out/Release', 'chrome']);
+    expect(compile.args).toEqual(['-C', path.join('out', 'Release'), 'chrome']);
   });
 
   it('supports resuming a single stage or a subset', () => {
