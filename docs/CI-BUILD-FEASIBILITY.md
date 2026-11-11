@@ -1,0 +1,217 @@
+# GitHub-hosted Chromium build feasibility
+
+Chromium validation is manual-only and runs on GitHub-hosted Windows x64
+runners. The workflow does not use a self-hosted runner, an external build
+server, a containerized Chromium replacement, or credentials from a third party.
+
+## Published runner resources
+
+This repository is public. GitHub's current published specification for the
+standard public `windows-2025` runner is **4 vCPUs, 16 GB RAM, and 14 GB SSD**.
+The values available to an individual job can differ from a published image
+summary, so every run also measures the destination volume and actual machine
+before fetching Chromium. See the [GitHub-hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+GitHub documents a Windows larger-runner tier with **8 vCPUs, 32 GB RAM, and
+300 GB SSD**. Larger runners are a GitHub-hosted service, but they require an
+eligible organization plan, a configured runner, repository access, and billing.
+The optional `larger` input selects the label `windows-latest-8-cores`; an
+organization administrator must configure a GitHub-hosted Windows runner with
+that name. See [larger-runner specifications](https://docs.github.com/en/actions/reference/runners/larger-runners).
+
+| Runner choice                        | Published resources              | Expected outcome                                                                                                                                                                                                                      |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `standard` (`windows-2025`, default) | 4 vCPUs / 16 GB RAM / 14 GB SSD  | `gn` runs within the reduced GN-only profile (4 cores / 15.5 GB / 80 GB free, shallow `--no-history` checkout). `targeted` and `full` are **BLOCKED** before Chromium source sync because they need the strict 8 / 32 / 150 minimums. |
+| `larger` (`windows-latest-8-cores`)  | 8 vCPUs / 32 GB RAM / 300 GB SSD | Proceeds only if the live measurement confirms at least 150 GB free on the exact Chromium destination volume and the required Windows toolchain is present.                                                                           |
+
+Earlier runner experiments recorded different free-space totals on preinstalled
+Windows volumes (`219.9 GB` in run `38046646098` vs `147.0 GB` in run
+`38101262458` after the `actions/runner-images` `windows-2025-vs2026` transition
+in issue `#14004` / PR `#14851`, which preinstalled Visual Studio 2026
+Enterprise `18.10.12217.157`, MSVC `14.51.36231`, Windows SDK `10.0.26100.0`,
+and ~109 GB of toolchains on `C:`). Those historical measurements are not
+treated as a guarantee; `tools/chromium/prepare-runner.mjs` reclaims disk space
+only from an explicit allowlist of non-Chromium runner packages (`C:\Android`,
+`CodeQL`, `Boost`, `Go`, `Ruby`, `PyPy`, `ghcup`, `Miniconda`, `Julia`, `R`,
+database servers, and Chocolatey caches) while protecting Visual Studio, MSVC,
+Windows SDK, Git, Python, Node.js, and Rust, and provisions Windows SDK
+`10.0.28000.0` from Microsoft's Authenticode-verified installer before
+`tools/ci/check-builder.mjs` records the final CPU, RAM, architecture, Visual
+Studio installation, Windows SDK version, and free space for each run.
+
+### GN-only disk policy (M1.3)
+
+For GN-only validation (`validation_level=gn`) the pre-sync disk floor is
+**80 GB** (evidence-based), not 150 GB. Compilation modes (`targeted`, `full`)
+retain the unchanged 150 GB floor. The evidence supporting 80 GB for GN-only:
+
+| Component                                                         | Estimated size | Source                                                                                                                               |
+| ----------------------------------------------------------------- | -------------: | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `depot_tools` (pinned clone)                                      |        ~0.3 GB | git clone measurement                                                                                                                |
+| Chromium `src` working tree (pinned revision)                     |      ~12–15 GB | upstream Chromium source tree                                                                                                        |
+| DEPS / third_party working trees (~750 pinned repos)              |       ~8–12 GB | cl-shrink analysis of third_party                                                                                                    |
+| Shallow `.git` directories (`--no-history`, depth=1, ~750 repos)  |        ~3–5 GB | upstream `fetch --no-history` (~3.7 GB reported by Torne, 2020); cl-shrink measures dependency `.git` overhead at 40 GB with history |
+| GN generation artifacts (args.gn, ninja files, generated headers) |        ~1–2 GB | measured GN output size                                                                                                              |
+| **Subtotal (expected)**                                           |  **~25–35 GB** |                                                                                                                                      |
+| Safety reserve enforced during run                                |          10 GB | `config.buildRequirements.gnValidation.diskSafetyReserveGb`                                                                          |
+| **Pre-sync floor**                                                |      **80 GB** | Leaves ~45 GB headroom for hooks, temp files, and run-to-run variance                                                                |
+
+GN-only invokes `gclient sync --no-history` (shallow, depth=1 for every synced
+repo) per `fetch chromium --no-history` in the upstream Windows build
+instructions. Full-history clones are retained for `targeted`/`full` because
+incremental `gclient sync` and compilation need them. The 150 GB floor for
+compilation modes is never lowered and a GN PASS is never reported as a
+compiler PASS.
+
+Disk consumption is measured and recorded at four checkpoints (written to
+`artifacts/disk-measurements.json`):
+
+1. Before sync
+2. After gclient sync
+3. After patch/overlay application
+4. After `gn gen`
+
+The runtime disk reserve is also mode-aware: 10 GB for GN, 15 GB for
+compilation. The runner aborts (safely stops the process tree) if free disk
+falls below the reserve; it never removes protected system files.
+
+## Runner storage topology (measured in run `38103342538`)
+
+GitHub-hosted Windows runners expose `C:` and `D:` as **separate volumes**:
+
+| Path                                                                   | Volume | Contents                                                                                                                                     |
+| ---------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `C:\Android`, `C:\hostedtoolcache\windows\...`, `C:\Program Files\...` | `C:\`  | Operating system and preinstalled toolchains (Visual Studio, Windows Kits, Android, CodeQL, Go, Ruby, Miniconda, Julia, R, database servers) |
+| `D:\a\aurelia\aurelia` (`GITHUB_WORKSPACE`)                            | `D:\`  | Checked-out Aurelia repository                                                                                                               |
+| `D:\a\_temp\aurelia-chromium` (`RUNNER_TEMP`)                          | `D:\`  | Chromium checkout destination measured by preflight                                                                                          |
+
+Run `38103342538` proved this with live measurements: cleanup deleted 20
+allowlisted directories under `C:\` while the Chromium destination volume
+reported **147.0 GB free before cleanup and 147.0 GB free after cleanup**
+(`0.0 GB` reclaimed). Deleting files on `C:` cannot increase free space on
+`D:`.
+
+Run `38105208893` then measured every volume on the same image after the
+Windows SDK `10.0.28000.0` installation:
+
+| Volume | Free disk (measured)   | Meets the 150 GB floor |
+| ------ | ---------------------- | ---------------------- |
+| `C:\`  | 30.3 GB                | no                     |
+| `D:\`  | 147.0 GB (destination) | no                     |
+
+No volume on a standard `windows-2025` runner reaches 150 GB, so for
+`targeted` and `full` validation `runner-preflight` reports **BLOCKED** with
+those measurements instead of starting a Chromium sync. For GN-only
+validation, the D:\ destination volume (147.0 GB free) **does** meet the
+80 GB GN-mode floor, so GN-only (`gn / standard`) can proceed. The 150 GB
+floor for compilation modes is deliberately not lowered, and compilation on a
+standard runner is still blocked.
+
+`tools/chromium/prepare-runner.mjs` is therefore volume-aware:
+
+- It resolves the volume that hosts the Chromium destination and only deletes
+  allowlisted targets **on that volume**.
+- Targets on any other volume are recorded as `offVolumeTargets` and skipped;
+  they are never counted as reclaimed space.
+- Reclaimed space is the difference between two live measurements of the
+  destination volume. It is never estimated and never clamped to zero, so a
+  `0.0 GB` result is reported honestly.
+- Each target is classified as `removed`, `missing`, `failed`, `rejected`
+  (protected path), or `offVolume`. An absent directory is never reported as
+  removed.
+- Every volume on the runner is measured and reported with its free space,
+  whether it meets the unchanged 150 GB floor, and whether it is the Chromium
+  destination volume. When the destination volume is short, `runner-preflight`
+  lists any alternative volume that does satisfy the floor, and the workflow
+  accepts an explicit `chromium_dest` input to place the checkout there.
+
+The 150 GB floor is unchanged by this work.
+
+## Windows SDK signature verification (run `38103342538`)
+
+`winsdksetup.exe` downloaded successfully (1,417,000 bytes), but the single
+verification host `powershell.exe` aborted with
+`CouldNotAutoloadMatchingModule - the module Microsoft.PowerShell.Security could
+not be loaded`, so no signature was verified and the installer was never
+executed. Verification now tries `pwsh` (PowerShell 7) first and falls back to
+Windows PowerShell 5.1, explicitly runs
+`Import-Module Microsoft.PowerShell.Security -Force` on every host, captures the
+PowerShell version, `PSModulePath`, and the underlying module-import error, and
+requires a valid `Microsoft Corporation` Authenticode signature. If no host can
+verify the signature the installer is deleted and never executed.
+
+## Chromium requirements and workflow design
+
+Chromium's current Linux build instructions specify at least 100 GB free disk
+and recommend more than 16 GB RAM; Aurelia deliberately retains its more
+conservative, reviewed first-build gate: **8 logical cores, 32 GB RAM, and
+150 GB free on one volume**. That gate is stored in
+`config/chromium_version.json`, checked by `tools/ci/check-builder.mjs`, and the
+150 GB disk floor is independently enforced by `tools/chromium/sync.mjs`.
+
+GN-only validation (`validation_level=gn`) has its own reduced profile of
+4 logical cores and 15.5 GB RAM, with the same 150 GB disk floor. It runs
+sync, patch/overlay, `gn gen`, and `gn check`, and it never compiles. Those
+GN-only results are reported as `GN GEN PASS` with `COMPILATION NOT TESTED`. They
+are not compiler evidence, and that profile does not lower the `targeted` or
+`full` gate. The reduced profile is only proven once a `gn` run completes on a
+GitHub-hosted standard runner; until then, no GN validation success is claimed.
+
+The manual workflow is `.github/workflows/chromium-build.yml` (canonical
+source: `tools/ci/workflows/chromium-build.yml`). It has no `push`,
+`pull_request`, or schedule trigger. `gn` is the default validation level;
+`targeted` and `full` require explicit selection. A standard runner records a
+`BLOCKED` result for `targeted` and `full` and exits before any Chromium
+checkout. It runs `gn` within the reduced profile above.
+
+When a configured larger runner is selected, each validation level is
+incremental within one job:
+
+1. Verify the runner reports `GITHUB_ACTIONS=true` and
+   `RUNNER_ENVIRONMENT=github-hosted`, measure its resources, and stop unless the
+   full recorded builder minimums are met.
+2. Use `tools/chromium/sync.mjs` to install the pinned `depot_tools`, sync the
+   configured Chromium revision with at most four sync jobs, and verify the
+   resulting SHA. Verify the `depot_tools` pin as well.
+3. Verify the patch set against the pristine checkout, then apply the patch and
+   overlay with Aurelia's existing tools.
+4. Validate the reviewed GN arguments, run `gn gen`, verify the generated
+   `out/Aurelia/args.gn` against the same policy, resolve all selected target
+   labels with `gn desc`, and run scoped `gn check` for the two Aurelia C++
+   controller targets.
+5. Build WebUI `build_ts`, `build_grd`, and `resources` targets for both pages.
+   The pinned Chromium `build_webui()` template defines those targets; they
+   validate TypeScript, GRIT generation, resource maps, and `.pak` packaging.
+6. `targeted` additionally compiles the two overlay `source_set` targets and
+   their C++ dependencies. `full` does the same first, then compiles Chromium's
+   `chrome` target. A failure in any earlier stage stops the run.
+
+The selected target labels are declared in the Aurelia overlay `BUILD.gn` files
+and the `build_webui()` template fetched at the configured Chromium revision;
+the generated GN graph must resolve each label before any compile command. All
+Ninja invocations are capped at four jobs. Disk and available memory are sampled
+every 30 seconds; the process tree is stopped if the 15 GB disk reserve or
+1.5 GB available-memory reserve is breached. A 330-minute internal deadline
+leaves time for summaries and artifact upload under GitHub's 6-hour job limit.
+
+## Ephemeral checkout and artifact policy
+
+GitHub-hosted runners are fresh VMs. This workflow does not assume a persistent
+Chromium checkout and does not cache or upload the source tree. Each manual run
+that passes preflight syncs the exact pin once, then performs only its selected
+validation level. That first sync is expensive and is deliberately not started
+on a standard runner.
+
+`artifacts/` contains build logs, resource-usage samples, runner capabilities,
+GN arguments, and a build summary. It never contains the Chromium checkout. A
+browser runtime is staged and uploaded only after the full `chrome` compiler
+command exits successfully and the staged files fit within a 450 MiB upload
+budget. A skipped binary upload is recorded in the summary. No compiler success
+is claimed without a zero exit code.
+
+The workflow job has a 360-minute hard timeout and runs one at a time. If a
+larger runner is not configured or available, choose `standard` to capture the
+`BLOCKED` evidence; the `larger` job will remain queued until its GitHub-hosted
+runner label is available. The legacy self-hosted heavy-build and standard-runner experiment workflows are
+retired and have no source sync or compiler steps. The only supported Chromium
+validation and compilation entry point is `chromium-build.yml`.
