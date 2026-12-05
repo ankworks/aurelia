@@ -15,7 +15,9 @@ import path from 'node:path';
 import {
   captureCommand,
   captureCommandBuffer,
+  cmdCommandLine,
   DEFAULT_MAX_BUFFER_BYTES,
+  escapeForCmd,
   quoteWindowsArgument,
   resolveSpawn,
   spawnCommand,
@@ -67,6 +69,167 @@ describe('windows argument quoting', () => {
   });
 });
 
+/**
+ * What `cmd.exe` does to a command line, as far as these tests need it: a
+ * caret outside quotes escapes the next character and is removed, a quote
+ * toggles a quoted region, and a metacharacter that is neither escaped nor
+ * quoted is shell syntax. `exposed` lists the ones it would act on.
+ */
+function throughCmd(line) {
+  let out = '';
+  let quoted = false;
+  const exposed = [];
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index];
+    if (quoted) {
+      quoted = character !== '"';
+      out += character;
+    } else if (character === '^') {
+      index += 1;
+      out += line[index] ?? '';
+    } else {
+      if (character === '"') {
+        quoted = true;
+      } else if ('()%!<>&|'.includes(character)) {
+        exposed.push(character);
+      }
+      out += character;
+    }
+  }
+  return { out, exposed, quoted };
+}
+
+/** Split a command line the way the C runtime does (`CommandLineToArgvW`). */
+function parseArgv(line) {
+  const argv = [];
+  let index = 0;
+  while (index < line.length) {
+    while (line[index] === ' ') {
+      index += 1;
+    }
+    if (index >= line.length) {
+      break;
+    }
+    let argument = '';
+    let quoted = false;
+    for (; index < line.length; index += 1) {
+      const character = line[index];
+      if (character === '\\') {
+        let backslashes = 0;
+        while (line[index] === '\\') {
+          backslashes += 1;
+          index += 1;
+        }
+        if (line[index] === '"') {
+          argument += '\\'.repeat(Math.floor(backslashes / 2));
+          if (backslashes % 2 === 1) {
+            argument += '"';
+          } else {
+            quoted = !quoted;
+          }
+        } else {
+          argument += '\\'.repeat(backslashes);
+          index -= 1;
+        }
+      } else if (character === '"') {
+        quoted = !quoted;
+      } else if (character === ' ' && !quoted) {
+        break;
+      } else {
+        argument += character;
+      }
+    }
+    argv.push(argument);
+  }
+  return argv;
+}
+
+/** Arguments that each break a naive quoting scheme in a different way. */
+const HOSTILE_ARGUMENTS = [
+  'an argument with spaces',
+  'say "hi"',
+  'a|b',
+  'console.log(process.argv.slice(1).join("|"))',
+  'a&b',
+  'a && b',
+  '50%',
+  '%PATH%',
+  'x^y',
+  '<in>',
+  '(paren)',
+  '!bang!',
+  'C:\\dir with space\\',
+  'back\\"slash',
+  'ends with a quote"',
+  '"',
+  '',
+];
+
+describe('escaping for cmd.exe', () => {
+  it('carets every metacharacter, including the quotes', () => {
+    expect(escapeForCmd('"a|b"')).toBe('^"a^|b^"');
+    expect(escapeForCmd('plain')).toBe('plain');
+    expect(escapeForCmd('()%!^"<>&|')).toBe('^(^)^%^!^^^"^<^>^&^|');
+  });
+
+  it('leaves a command line without metacharacters exactly as it was', () => {
+    const args = ['-C', 'out/Release', '-j', '2', 'chrome'];
+    expect(cmdCommandLine('gn', ['gen', 'out/Release'])).toBe(
+      'gn gen out/Release',
+    );
+    expect(cmdCommandLine('C:\\aeb\\depot_tools\\autoninja.bat', args)).toBe(
+      windowsCommandLine('C:\\aeb\\depot_tools\\autoninja.bat', args),
+    );
+  });
+
+  it('keeps real quotes around a command path that needs them', () => {
+    // cmd.exe has to read the path as one token to find the program.
+    expect(cmdCommandLine('C:\\Program Files\\nodejs\\node.exe', ['-v'])).toBe(
+      '"C:\\Program Files\\nodejs\\node.exe" -v',
+    );
+  });
+
+  it('does not let a pipe escape through an embedded quote', () => {
+    // Regression for the Windows job of PR #32: cmd.exe does not know `\"`,
+    // took it for the end of the quoted region, and ran `|` as a pipe:
+    //   '\"))"' is not recognized as an internal or external command
+    const line = cmdCommandLine('node.exe', [
+      '-e',
+      'console.log(process.argv.slice(1).join("|"))',
+    ]);
+    expect(line).toBe(
+      'node.exe -e ^"console.log^(process.argv.slice^(1^).join^(\\^"^|\\^"^)^)^"',
+    );
+    expect(throughCmd(line).exposed).toEqual([]);
+  });
+
+  it('shows the unescaped form would have been split by cmd.exe', () => {
+    // The check above must be able to fail: the old line exposes the pipe.
+    const before = windowsCommandLine('node.exe', [
+      '-e',
+      'console.log(process.argv.slice(1).join("|"))',
+    ]);
+    expect(throughCmd(before).exposed).toContain('|');
+  });
+
+  it('delivers hostile arguments to the program unchanged', () => {
+    for (const file of ['node.exe', 'C:\\Program Files\\nodejs\\node.exe']) {
+      const passed = throughCmd(cmdCommandLine(file, HOSTILE_ARGUMENTS));
+      expect(passed.exposed).toEqual([]);
+      expect(passed.quoted).toBe(false);
+      expect(parseArgv(passed.out)).toEqual([file, ...HOSTILE_ARGUMENTS]);
+    }
+  });
+
+  it('delivers each hostile argument unchanged on its own', () => {
+    for (const argument of HOSTILE_ARGUMENTS) {
+      const passed = throughCmd(cmdCommandLine('node.exe', [argument]));
+      expect(passed.exposed, argument).toEqual([]);
+      expect(parseArgv(passed.out), argument).toEqual(['node.exe', argument]);
+    }
+  });
+});
+
 describe('platform resolution', () => {
   it('spawns directly on POSIX', () => {
     const resolved = resolveSpawn(
@@ -89,6 +252,22 @@ describe('platform resolution', () => {
     expect(resolved.options.windowsVerbatimArguments).toBe(true);
     // Without this, Node would quote the already-quoted command line again.
     expect(resolved.options.shell).toBeUndefined();
+  });
+
+  it('gives cmd.exe the escaped line and messages the readable one', () => {
+    const resolved = resolveSpawn(
+      { file: 'gn', args: ['gen', 'out/Release', '--args=a="b|c"'] },
+      { platform: 'win32', env: {} },
+    );
+    expect(resolved.args).toEqual([
+      '/d',
+      '/s',
+      '/c',
+      '"gn gen out/Release ^"--args=a=\\^"b^|c\\^"^""',
+    ]);
+    expect(resolved.commandLine).toBe(
+      'gn gen out/Release "--args=a=\\"b|c\\""',
+    );
   });
 
   it('falls back to cmd.exe when ComSpec is missing', () => {
@@ -242,6 +421,21 @@ describe('bounded capture of large output (real subprocesses)', () => {
     } finally {
       rmSync(scriptDir, { recursive: true, force: true });
     }
+  });
+
+  it('keeps shell metacharacters intact through a real spawn', () => {
+    // On Windows this goes through the real cmd.exe; everywhere else it is a
+    // direct spawn. Either way the program must receive the same arguments.
+    const output = captureCommand({
+      file: process.execPath,
+      args: [
+        '-e',
+        'console.log(JSON.stringify(process.argv.slice(1)))',
+        ...HOSTILE_ARGUMENTS,
+      ],
+      cwd: process.cwd(),
+    });
+    expect(JSON.parse(output)).toEqual(HOSTILE_ARGUMENTS);
   });
 });
 

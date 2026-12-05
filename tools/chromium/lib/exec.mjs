@@ -11,9 +11,10 @@
  * the moment a path contains a space.
  *
  * So on Windows these commands are executed the documented way: build one
- * command line, quote every argument for the Windows command-line parser, and
+ * command line, quote every argument for the Windows command-line parser,
+ * escape the result for `cmd.exe` (which has its own, different rules), and
  * hand the whole line to `cmd.exe /d /s /c "<line>"` with
- * `windowsVerbatimArguments` so Node does not add a second layer of quoting.
+ * `windowsVerbatimArguments` so Node does not add a third layer of quoting.
  * `cmd.exe` also resolves `gn` to `gn.bat` through `PATHEXT`, which is exactly
  * how a developer shell finds them.
  *
@@ -83,10 +84,20 @@ export function withPathPrefix(env, ...directories) {
 const SAFE_WINDOWS_ARGUMENT = /^[A-Za-z0-9_@+=:,.\\/-]+$/;
 
 /**
- * Quote one argument for a Windows command line so that both the CRT parser of
- * the target program and `cmd.exe` see the intended value: embedded quotes are
- * backslash-escaped and trailing backslashes are doubled so they cannot escape
- * the closing quote.
+ * Characters `cmd.exe` gives a meaning to when they are not escaped. The double
+ * quote is on the list on purpose: see `escapeForCmd`.
+ */
+const CMD_METACHARACTERS = /[()%!^"<>&|]/g;
+
+/**
+ * Quote one argument for the program that receives it (the C runtime /
+ * `CommandLineToArgvW` rules): embedded quotes are backslash-escaped and
+ * trailing backslashes are doubled so they cannot escape the closing quote.
+ *
+ * This is only the first of two layers. `cmd.exe` does not know `\"`: it sees
+ * a quote that closes the quoted region, so anything after it - a `|`, an `&` -
+ * is read as shell syntax. A line built from this function alone is therefore
+ * not safe to hand to `cmd.exe`; `escapeForCmd` adds the second layer.
  */
 export function quoteWindowsArgument(argument) {
   const text = String(argument);
@@ -102,9 +113,46 @@ export function quoteWindowsArgument(argument) {
   return `"${escaped}"`;
 }
 
-/** One command line for cmd.exe: file plus quoted arguments. */
+/**
+ * Escape an already-quoted argument so that `cmd.exe` passes it on unchanged.
+ *
+ * Every metacharacter gets a caret, *including the quotes*. With its quotes
+ * escaped, `cmd.exe` never enters a quoted region for this argument, so there
+ * is no quote state to get out of step with the `\"` sequences inside it, and
+ * every `|`, `&`, `<`, `>`, `(`, `)`, `^`, `%` and `!` is individually
+ * escaped. `cmd.exe` removes the carets and the program receives exactly the
+ * text `quoteWindowsArgument` produced.
+ *
+ * Limit, stated rather than hidden: when the target is a batch file, `cmd.exe`
+ * parses the arguments a second time while expanding `%*`, and this function
+ * escapes for one pass only. An argument that carries both an embedded quote
+ * and a metacharacter is not safe to send to a `.bat`; nothing in this
+ * repository does that.
+ */
+export function escapeForCmd(quoted) {
+  return String(quoted).replace(CMD_METACHARACTERS, '^$&');
+}
+
+/**
+ * One readable command line: file plus quoted arguments. This is what error
+ * messages show; it is not what `cmd.exe` is given (see `cmdCommandLine`).
+ */
 export function windowsCommandLine(file, args = []) {
   return [file, ...args].map(quoteWindowsArgument).join(' ');
+}
+
+/**
+ * The line for `cmd.exe /d /s /c "<line>"`.
+ *
+ * The command keeps real quotes when it needs any: `cmd.exe` has to see a path
+ * with a space as one token to find the program at all. Arguments are quoted
+ * for the program and then caret-escaped for `cmd.exe`.
+ */
+export function cmdCommandLine(file, args = []) {
+  return [
+    quoteWindowsArgument(file),
+    ...args.map((argument) => escapeForCmd(quoteWindowsArgument(argument))),
+  ].join(' ');
 }
 
 /**
@@ -143,12 +191,12 @@ export function resolveSpawn(
       commandLine: [command.file, ...(command.args ?? [])].join(' '),
     };
   }
-  const commandLine = windowsCommandLine(command.file, command.args ?? []);
+  const args = command.args ?? [];
   return {
     file: env.ComSpec ?? env.COMSPEC ?? 'cmd.exe',
-    args: ['/d', '/s', '/c', `"${commandLine}"`],
+    args: ['/d', '/s', '/c', `"${cmdCommandLine(command.file, args)}"`],
     options: { ...base, windowsVerbatimArguments: true },
-    commandLine,
+    commandLine: windowsCommandLine(command.file, args),
   };
 }
 
