@@ -717,44 +717,54 @@ describe('targeted-lite compilation result reporting', () => {
 });
 
 describe('targeted-lite run-level blocking before source sync', () => {
-  it('reports BLOCKED on a non-GitHub environment before any Chromium sync', async () => {
-    const root = mkdtempSync(path.join(tmpdir(), 'aurelia-targeted-lite-'));
-    const dest = path.join(root, 'chromium');
-    const artifacts = path.join(root, 'artifacts');
-    const saved = {
-      GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
-      RUNNER_ENVIRONMENT: process.env.RUNNER_ENVIRONMENT,
-    };
-    delete process.env.GITHUB_ACTIONS;
-    delete process.env.RUNNER_ENVIRONMENT;
-    try {
-      const result = await runValidation({
-        mode: 'targeted-lite',
-        runnerSize: 'standard',
-        dest,
-        artifacts,
-        log: () => {},
-        quiet: true,
-        pollIntervalMs: 60_000,
-      });
-      expect(result.status).toBe('BLOCKED');
-      const summary = readFileSync(
-        path.join(artifacts, 'build-summary.md'),
-        'utf8',
-      );
-      expect(summary).toContain('targeted-lite (experimental reduced profile)');
-      expect(summary).toContain('PREFLIGHT BLOCKED');
-      expect(summary).toContain('CHROMIUM SYNC NOT TESTED');
-      expect(summary).toContain('WEBUI RESOURCES NOT TESTED');
-      expect(summary).toContain('AURELIA C++ NOT TESTED');
-      expect(summary).toMatch(/EXPERIMENTAL, deliberately limited scope/);
-      expect(() => readFileSync(path.join(dest, 'src', '.gclient'))).toThrow();
-    } finally {
-      for (const [key, value] of Object.entries(saved)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
+  // Probes the real machine (git and python subprocesses). Measured at 3-5 s on
+  // a loaded GitHub-hosted runner, so the 5 s default is too tight.
+  it(
+    'reports BLOCKED on a non-GitHub environment before any Chromium sync',
+    { timeout: 30_000 },
+    async () => {
+      const root = mkdtempSync(path.join(tmpdir(), 'aurelia-targeted-lite-'));
+      const dest = path.join(root, 'chromium');
+      const artifacts = path.join(root, 'artifacts');
+      const saved = {
+        GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
+        RUNNER_ENVIRONMENT: process.env.RUNNER_ENVIRONMENT,
+      };
+      delete process.env.GITHUB_ACTIONS;
+      delete process.env.RUNNER_ENVIRONMENT;
+      try {
+        const result = await runValidation({
+          mode: 'targeted-lite',
+          runnerSize: 'standard',
+          dest,
+          artifacts,
+          log: () => {},
+          quiet: true,
+          pollIntervalMs: 60_000,
+        });
+        expect(result.status).toBe('BLOCKED');
+        const summary = readFileSync(
+          path.join(artifacts, 'build-summary.md'),
+          'utf8',
+        );
+        expect(summary).toContain(
+          'targeted-lite (experimental reduced profile)',
+        );
+        expect(summary).toContain('PREFLIGHT BLOCKED');
+        expect(summary).toContain('CHROMIUM SYNC NOT TESTED');
+        expect(summary).toContain('WEBUI RESOURCES NOT TESTED');
+        expect(summary).toContain('AURELIA C++ NOT TESTED');
+        expect(summary).toMatch(/EXPERIMENTAL, deliberately limited scope/);
+        expect(() =>
+          readFileSync(path.join(dest, 'src', '.gclient')),
+        ).toThrow();
+      } finally {
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+        rmSync(root, { recursive: true, force: true });
       }
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+    },
+  );
 });

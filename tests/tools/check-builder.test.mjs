@@ -16,16 +16,22 @@ import { loadConfig } from '../../tools/chromium/lib/config.mjs';
 const STANDARD_RUNNER = { cpuCores: 4, ramGb: 16, bestFreeDiskGb: 219.9 };
 
 describe('builder preflight', () => {
-  it('reports a verdict with capabilities and no side effects', () => {
-    const result = checkBuilder({ dest: tempDest() });
-    expect(typeof result.ok).toBe('boolean');
-    expect(Array.isArray(result.problems)).toBe(true);
-    expect(result.capabilities.cpuCores).toBeGreaterThan(0);
-    expect(result.capabilities.node).toMatch(/^v\d+/);
-    expect(result.requirements.cpuCores).toBeGreaterThanOrEqual(8);
-    expect(result.requirements.ramGb).toBeGreaterThanOrEqual(32);
-    expect(result.requirements.freeDiskGb).toBeGreaterThanOrEqual(150);
-  });
+  // Probes the real machine (git and python subprocesses). Measured at 3-5 s on
+  // a loaded GitHub-hosted runner, so the 5 s default is too tight.
+  it(
+    'reports a verdict with capabilities and no side effects',
+    { timeout: 30_000 },
+    () => {
+      const result = checkBuilder({ dest: tempDest() });
+      expect(typeof result.ok).toBe('boolean');
+      expect(Array.isArray(result.problems)).toBe(true);
+      expect(result.capabilities.cpuCores).toBeGreaterThan(0);
+      expect(result.capabilities.node).toMatch(/^v\d+/);
+      expect(result.requirements.cpuCores).toBeGreaterThanOrEqual(8);
+      expect(result.requirements.ramGb).toBeGreaterThanOrEqual(32);
+      expect(result.requirements.freeDiskGb).toBeGreaterThanOrEqual(150);
+    },
+  );
 
   it('refuses machines below the documented minimums instead of guessing', () => {
     // This sandbox is deliberately far below the minimum: 2 cores, ~4 GB RAM,

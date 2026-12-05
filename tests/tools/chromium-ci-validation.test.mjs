@@ -553,51 +553,62 @@ describe('GN-only validation on the standard runner', () => {
     expect(DRIVER).toContain('requirements: requirementsForMode(config, mode)');
   });
 
-  it('blocks a non-GitHub gn run before any source sync and states the gn profile', async () => {
-    const root = tempDirectory();
-    const dest = path.join(root, 'chromium');
-    const artifacts = path.join(root, 'artifacts');
-    // Force the non-GitHub branch so the outcome does not depend on whether
-    // this test runs on a GitHub-hosted runner (which sets these variables).
-    const saved = {
-      GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
-      RUNNER_ENVIRONMENT: process.env.RUNNER_ENVIRONMENT,
-    };
-    delete process.env.GITHUB_ACTIONS;
-    delete process.env.RUNNER_ENVIRONMENT;
-    try {
-      const result = await runValidation({
-        mode: 'gn',
-        runnerSize: 'standard',
-        dest,
-        artifacts,
-        log: () => {},
-        quiet: true,
-        pollIntervalMs: 60_000,
-      });
-      expect(result.status).toBe('BLOCKED');
-      const summary = readFileSync(
-        path.join(artifacts, 'build-summary.md'),
-        'utf8',
-      );
-      expect(summary).toContain('gn (GN-only, reduced)');
-      expect(summary).toContain('PREFLIGHT BLOCKED');
-      expect(summary).toContain('CHROMIUM SYNC NOT TESTED');
-      expect(summary).toContain('COMPILATION NOT TESTED');
-      expect(summary).not.toMatch(/needs 8\+/);
-      expect(summary).not.toMatch(/needs 32 GB/);
-      expect(summary).toContain('runner environment');
-      // The source tree is never created: no sync happened.
-      expect(
-        readFileSync(path.join(artifacts, 'runner-capabilities.json'), 'utf8'),
-      ).toContain('"validationLevel": "gn"');
-      expect(() => readFileSync(path.join(dest, 'src', '.gclient'))).toThrow();
-    } finally {
-      for (const [key, value] of Object.entries(saved)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
+  // Probes the real machine (git and python subprocesses). Measured at 3-5 s on
+  // a loaded GitHub-hosted runner, so the 5 s default is too tight.
+  it(
+    'blocks a non-GitHub gn run before any source sync and states the gn profile',
+    { timeout: 30_000 },
+    async () => {
+      const root = tempDirectory();
+      const dest = path.join(root, 'chromium');
+      const artifacts = path.join(root, 'artifacts');
+      // Force the non-GitHub branch so the outcome does not depend on whether
+      // this test runs on a GitHub-hosted runner (which sets these variables).
+      const saved = {
+        GITHUB_ACTIONS: process.env.GITHUB_ACTIONS,
+        RUNNER_ENVIRONMENT: process.env.RUNNER_ENVIRONMENT,
+      };
+      delete process.env.GITHUB_ACTIONS;
+      delete process.env.RUNNER_ENVIRONMENT;
+      try {
+        const result = await runValidation({
+          mode: 'gn',
+          runnerSize: 'standard',
+          dest,
+          artifacts,
+          log: () => {},
+          quiet: true,
+          pollIntervalMs: 60_000,
+        });
+        expect(result.status).toBe('BLOCKED');
+        const summary = readFileSync(
+          path.join(artifacts, 'build-summary.md'),
+          'utf8',
+        );
+        expect(summary).toContain('gn (GN-only, reduced)');
+        expect(summary).toContain('PREFLIGHT BLOCKED');
+        expect(summary).toContain('CHROMIUM SYNC NOT TESTED');
+        expect(summary).toContain('COMPILATION NOT TESTED');
+        expect(summary).not.toMatch(/needs 8\+/);
+        expect(summary).not.toMatch(/needs 32 GB/);
+        expect(summary).toContain('runner environment');
+        // The source tree is never created: no sync happened.
+        expect(
+          readFileSync(
+            path.join(artifacts, 'runner-capabilities.json'),
+            'utf8',
+          ),
+        ).toContain('"validationLevel": "gn"');
+        expect(() =>
+          readFileSync(path.join(dest, 'src', '.gclient')),
+        ).toThrow();
+      } finally {
+        for (const [key, value] of Object.entries(saved)) {
+          if (value === undefined) delete process.env[key];
+          else process.env[key] = value;
+        }
+        rmSync(root, { recursive: true, force: true });
       }
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+    },
+  );
 });
