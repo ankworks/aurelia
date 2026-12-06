@@ -66,6 +66,39 @@ export {
 } from './net/https-only.js';
 
 export {
+  prepareNavigation,
+  type PrepareNavigationOptions,
+  type PreparedNavigation,
+} from './net/navigation.js';
+
+export {
+  THIRD_PARTY_COOKIE_MODES,
+  decideCookieAccess,
+  isThirdPartyRequest,
+  type CookieAccessDecision,
+  type CookieAccessReason,
+  type CookieAccessRequest,
+  type ThirdPartyCookieMode,
+} from './privacy/cookies.js';
+
+export {
+  GPC_HEADER_NAME,
+  GPC_HEADER_VALUE,
+  gpcHeaderForRequest,
+  gpcSignal,
+  type GpcSignal,
+} from './privacy/gpc.js';
+
+export {
+  CHROMIUM_WEBRTC_IP_HANDLING_PREF,
+  DEFAULT_WEBRTC_POLICY,
+  WEBRTC_POLICIES,
+  resolveWebRtcPolicy,
+  type ResolvedWebRtcPolicy,
+  type WebRtcPolicy,
+} from './privacy/webrtc.js';
+
+export {
   DEFAULT_TRACKING_RULES,
   TRACKING_PARAMS_EXACT,
   TRACKING_PARAM_PREFIXES,
