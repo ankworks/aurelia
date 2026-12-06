@@ -14,6 +14,9 @@ import './newtab-app.js';
 // Import Command Palette component
 import './command-palette.js';
 
+// Import the browser-shell layout preview (sidebar tabs and workspaces)
+import './shell-preview.js';
+
 // Initialize the harness
 document.addEventListener('DOMContentLoaded', () => {
   // Build the appended sections first: the wiring below queries them
@@ -37,8 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
   `;
 
+  const shellSection = document.createElement('section');
+  shellSection.innerHTML = `
+    <h2>Browser Shell Layout Preview</h2>
+    <p class="lede">Sidebar layout with vertical tabs and workspaces at the bottom. Layout and state only: nothing is loaded and this is NOT the browser.</p>
+    <div class="preview-frame">
+      <aurelia-shell-preview></aurelia-shell-preview>
+    </div>
+  `;
+
   const main = document.querySelector('main');
   if (main) {
+    main.appendChild(shellSection);
     main.appendChild(newtabSection);
     main.appendChild(commandPaletteSection);
   }
@@ -169,6 +182,8 @@ document.addEventListener('DOMContentLoaded', () => {
   updateThemeDisplay();
 
   // Listen for theme changes
+  // The shell preview's theme button changes the theme outside this file.
+  document.addEventListener('aurelia-theme-change', updateThemeDisplay);
   window
     .matchMedia('(prefers-color-scheme: dark)')
     .addEventListener('change', updateThemeDisplay);

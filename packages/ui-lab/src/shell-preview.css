@@ -1,0 +1,358 @@
+/* Copyright 2026 The Aurelia Authors
+ * Use of this source code is governed by the Mozilla Public License, v. 2.0,
+ * that can be found in the LICENSE file at the repository root.
+ *
+ * Styles for <aurelia-shell-preview>.
+ * This is a DEVELOPMENT HARNESS - NOT THE AURELIA BROWSER.
+ * Every colour comes from the design tokens; workspace tones reuse the
+ * accent/success/warning tokens because no workspace palette exists yet.
+ */
+
+aurelia-shell-preview {
+  --shell-tone: var(--aurelia-color-accent);
+
+  display: flex;
+  height: 560px;
+  background: var(--aurelia-color-background);
+  color: var(--aurelia-color-text);
+}
+
+aurelia-shell-preview[data-tone='success'],
+.shell-workspace[data-tone='success'] {
+  --shell-tone: var(--aurelia-color-success);
+}
+
+aurelia-shell-preview[data-tone='warning'],
+.shell-workspace[data-tone='warning'] {
+  --shell-tone: var(--aurelia-color-warning);
+}
+
+.shell-workspace[data-tone='accent'] {
+  --shell-tone: var(--aurelia-color-accent);
+}
+
+.shell-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shell-sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--aurelia-space-sm);
+  width: 240px;
+  padding: var(--aurelia-space-md);
+  box-sizing: border-box;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--shell-tone) 11%, transparent),
+    transparent 42%
+  );
+  transition: background var(--aurelia-motion-duration-normal);
+}
+
+.shell-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--aurelia-space-xs);
+}
+
+.shell-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--aurelia-radius-sm);
+  background: transparent;
+  color: var(--aurelia-color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--aurelia-motion-duration-fast),
+    color var(--aurelia-motion-duration-fast);
+}
+
+.shell-button:hover:not(:disabled),
+.shell-button[aria-pressed='true'] {
+  background: var(--aurelia-color-accent-subtle);
+  color: var(--aurelia-color-text);
+}
+
+.shell-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.shell-button:focus-visible,
+.shell-tab:focus-visible,
+.shell-new-tab:focus-visible,
+.shell-workspace:focus-visible {
+  outline: var(--aurelia-effect-focus-ring-width) solid
+    var(--aurelia-color-accent);
+  outline-offset: var(--aurelia-effect-focus-ring-offset);
+}
+
+.shell-address {
+  display: flex;
+  align-items: center;
+  gap: var(--aurelia-space-sm);
+  height: 38px;
+  padding: 0 var(--aurelia-space-md);
+  border: 1px solid transparent;
+  border-radius: var(--aurelia-radius-pill);
+  background: var(--aurelia-color-omnibox-background);
+  color: var(--aurelia-color-omnibox-text-muted);
+}
+
+.shell-address:focus-within {
+  border-color: var(--aurelia-color-accent);
+  box-shadow: 0 0 0 3px var(--aurelia-color-accent-subtle);
+}
+
+.shell-address-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--aurelia-color-omnibox-text);
+  font: inherit;
+}
+
+.shell-address-input::placeholder {
+  color: var(--aurelia-color-omnibox-text-muted);
+}
+
+.shell-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--aurelia-space-xs);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shell-tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--aurelia-space-sm);
+  height: 38px;
+  padding: 0 var(--aurelia-space-xs) 0 var(--aurelia-space-lg);
+  border-radius: var(--aurelia-radius-md);
+  color: var(--aurelia-color-tab-text-inactive);
+  cursor: pointer;
+}
+
+.shell-tab:hover {
+  background: var(--aurelia-color-tab-background-hover);
+}
+
+.shell-tab[aria-selected='true'] {
+  background: var(--aurelia-color-tab-background-active);
+  color: var(--aurelia-color-tab-text-active);
+  box-shadow: var(--aurelia-effect-shadow-sm);
+}
+
+.shell-tab[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 6px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--shell-tone);
+}
+
+.shell-tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-tab-close {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+
+.shell-tab:hover .shell-tab-close,
+.shell-tab-close:focus-visible {
+  opacity: 1;
+}
+
+.shell-new-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--aurelia-space-sm);
+  height: 34px;
+  padding: 0 var(--aurelia-space-lg);
+  border: 0;
+  border-radius: var(--aurelia-radius-md);
+  background: transparent;
+  color: var(--aurelia-color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shell-new-tab:hover {
+  background: var(--aurelia-color-accent-subtle);
+  color: var(--aurelia-color-text);
+}
+
+.shell-workspaces {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: var(--aurelia-space-xxs);
+  border: 1px solid var(--aurelia-color-border);
+  border-radius: var(--aurelia-radius-lg);
+}
+
+.shell-workspace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aurelia-space-xs);
+  min-width: 0;
+  height: 30px;
+  padding: 0 var(--aurelia-space-sm);
+  border: 1px solid transparent;
+  border-radius: var(--aurelia-radius-pill);
+  background: transparent;
+  color: var(--aurelia-color-text-muted);
+  font: inherit;
+  font-size: var(--aurelia-type-size-sm);
+  cursor: pointer;
+}
+
+.shell-workspace-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--shell-tone);
+}
+
+.shell-workspace-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only the active workspace shows its name; the others collapse to a dot.
+   The name stays in the accessibility tree through the button's title. */
+.shell-workspace[aria-pressed='false'] .shell-workspace-name {
+  display: none;
+}
+
+.shell-workspace[aria-pressed='true'] {
+  flex: 1;
+  border-color: color-mix(in srgb, var(--shell-tone) 35%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--shell-tone) 18%,
+    var(--aurelia-color-surface)
+  );
+  color: var(--aurelia-color-text);
+  font-weight: var(--aurelia-type-weight-semibold);
+}
+
+.shell-content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: var(--aurelia-space-sm) var(--aurelia-space-sm)
+    var(--aurelia-space-sm) 0;
+  overflow: hidden;
+  border: 1px solid var(--aurelia-color-border);
+  border-radius: var(--aurelia-radius-lg);
+  background: var(--aurelia-color-new-tab-background);
+}
+
+.shell-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--aurelia-space-xl);
+  text-align: center;
+}
+
+.shell-page-workspace {
+  margin: 0;
+  color: var(--shell-tone);
+  font-size: var(--aurelia-type-size-sm);
+  font-weight: var(--aurelia-type-weight-semibold);
+}
+
+.shell-page-title {
+  max-width: 100%;
+  margin: var(--aurelia-space-xs) 0;
+  overflow: hidden;
+  font-size: var(--aurelia-type-size-title);
+  font-weight: var(--aurelia-type-weight-semibold);
+  text-overflow: ellipsis;
+}
+
+.shell-page-note {
+  margin: 0;
+  color: var(--aurelia-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.shell-panel {
+  flex: none;
+  width: 260px;
+  padding: var(--aurelia-space-lg);
+  box-sizing: border-box;
+  border-left: 1px solid var(--aurelia-color-border);
+  background: var(--aurelia-color-surface);
+}
+
+.shell-panel h3 {
+  margin: 0 0 var(--aurelia-space-sm);
+  font-size: var(--aurelia-type-size-lg);
+}
+
+.shell-panel p {
+  margin: 0;
+  color: var(--aurelia-color-text-muted);
+}
+
+@media (max-width: 720px) {
+  .shell-sidebar {
+    width: 168px;
+  }
+
+  .shell-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-sidebar,
+  .shell-button {
+    transition: none;
+  }
+}

@@ -57,6 +57,8 @@ describe('UI development harness initialization', () => {
   });
 
   it('appends the component previews the harness promises', () => {
+    expect(sectionByHeading('Browser Shell Layout Preview')).toBeDefined();
+    expect(document.querySelector('aurelia-shell-preview')).not.toBeNull();
     expect(sectionByHeading('New Tab Preview')).toBeDefined();
     expect(sectionByHeading('Command Palette Preview')).toBeDefined();
     expect(document.querySelector('aurelia-newtab')).not.toBeNull();

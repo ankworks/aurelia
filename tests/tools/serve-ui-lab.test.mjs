@@ -24,6 +24,9 @@ describe('UI development harness server', () => {
       ['/', 'text/html'],
       ['/src/harness.js', 'text/javascript'],
       ['/src/harness.css', 'text/css'],
+      ['/src/shell-preview.css', 'text/css'],
+      ['/src/shell-preview.js', 'text/javascript'],
+      ['/src/shell-model.js', 'text/javascript'],
       ['/src/tokens.generated.css', 'text/css'],
     ]) {
       const response = await fetch(`${baseUrl}${path}`);

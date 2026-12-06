@@ -15,6 +15,16 @@ What it is for:
   and when a component is integrated there, the harness loads the shipped
   implementation where practical.
 
+What it previews besides the tokens:
+
+- the new tab page and the command palette;
+- the **browser shell layout** (`src/shell-preview.js`): a vertical sidebar with
+  the navigation buttons, the address field, the tab list and the workspace
+  switcher at the bottom. Its state rules live in `src/shell-model.js` and are
+  unit tested. This is a layout study only: Chromium's real tab strip is C++
+  Views code, workspaces do not exist in the browser, and the privacy and
+  extension panels are placeholders.
+
 Run it:
 
 ```bash
