@@ -51,6 +51,21 @@ export {
 } from './net/secure-dns.js';
 
 export {
+  HTTPS_ONLY_MODES,
+  NON_PUBLIC_SUFFIXES,
+  classifyHostLocality,
+  decideHttpsFallback,
+  decideHttpsUpgrade,
+  type HostLocality,
+  type HttpsFallbackDecision,
+  type HttpsOnlyMode,
+  type HttpsUpgradeDecision,
+  type HttpsUpgradeFailure,
+  type HttpsUpgradeOptions,
+  type HttpsUpgradeReason,
+} from './net/https-only.js';
+
+export {
   DEFAULT_TRACKING_RULES,
   TRACKING_PARAMS_EXACT,
   TRACKING_PARAM_PREFIXES,
