@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Aurelia-owned browser logic that is independent of the Chromium checkout: preferences schema, omnibox input classification, command registry, secure DNS policy and privacy transforms.",
-  "license": "MPL-2.0",
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",

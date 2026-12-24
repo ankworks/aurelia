@@ -44,7 +44,7 @@ const OUTPUTS = {
 const BANNER = `/* GENERATED FILE - DO NOT EDIT.
  * Source: packages/design-tokens/tokens.json
  * Regenerate: node tools/design/generate-tokens.mjs
- * License: MPL-2.0 (Aurelia Browser)
+ * License: GPL-3.0-only (Aurelia Browser)
  */`;
 
 /** Flatten the token tree into theme-aware CSS custom properties. */

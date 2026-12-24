@@ -176,10 +176,10 @@ enforces. Security-sensitive work requires a threat model and tests first.
 
 ## License
 
-Aurelia's own code is **MPL-2.0** ([LICENSE](LICENSE)); upstream Chromium
-remains **BSD-3-Clause**, and its notices are preserved. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for why MPL-2.0 was chosen.
+Aurelia is **GPL-3.0-only** ([LICENSE](LICENSE)). It was MPL-2.0 until
+December 2026; the change lets Aurelia build on Helium's patches, which are
+GPL-3.0. Upstream Chromium remains **BSD-3-Clause**, and its notices are
+preserved. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Security
 

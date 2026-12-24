@@ -18,26 +18,20 @@ The pinned revision is the only version Aurelia builds. See
 
 ## Aurelia's own code
 
-| Component                                                               | License                      |
-| ----------------------------------------------------------------------- | ---------------------------- |
-| Aurelia Browser (everything in this repository that is not third-party) | MPL-2.0 ([LICENSE](LICENSE)) |
+| Component                                                               | License                           |
+| ----------------------------------------------------------------------- | --------------------------------- |
+| Aurelia Browser (everything in this repository that is not third-party) | GPL-3.0-only ([LICENSE](LICENSE)) |
 
-**Why MPL-2.0 for Aurelia's own code:**
+**Why GPL-3.0 for Aurelia's own code:** Aurelia builds on the Helium patch
+set (`chromium/upstream/helium/`), which is GPL-3.0. A browser built with
+those patches is a combined work that must be distributed under GPL-3.0, so
+Aurelia's own code uses the same licence. Aurelia was MPL-2.0 until December
+2026; the owner, who holds the copyright in all of it, relicensed it.
 
-- it is file-level copyleft, so Aurelia's own components (the WebUI controller,
-  resources, policy code, tooling) stay open, while Chromium's BSD-licensed
-  files can be combined and redistributed without being relicensed — which is
-  what Chromium's own licensing expects;
-- it is compatible with the way a Chromium fork is assembled (BSD-3-Clause,
-  Apache-2.0 and MIT dependencies can all be combined into a larger MPL work);
-- it explicitly permits larger works under other terms, so enterprise and
-  downstream distribution is unencumbered;
-- it includes a patent grant, which permissive licenses such as MIT do not.
-
-Alternative considered: Apache-2.0 (permissive, patent grant). Rejected because
-it would allow a closed fork of Aurelia's own components without contributing
-changes back — the project prefers to keep its own components open while
-respecting Chromium's licensing completely.
+| Vendored upstream                            | Licence      | Where                                                 |
+| -------------------------------------------- | ------------ | ----------------------------------------------------- |
+| Helium patches and build files               | GPL-3.0      | `chromium/upstream/helium/LICENSE`                    |
+| ungoogled-chromium patches carried by Helium | BSD-3-Clause | `chromium/upstream/helium/LICENSE.ungoogled_chromium` |
 
 ## Development-time dependencies (not shipped in the browser)
 

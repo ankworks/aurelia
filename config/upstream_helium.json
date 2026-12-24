@@ -1,0 +1,33 @@
+{
+  "$comment": [
+    "Aurelia Browser - the Helium patch set Aurelia builds on.",
+    "The files under `directory` are an unchanged copy of `paths` at `commit`.",
+    "To move to another Helium commit: change `commit`, run tools/chromium/upstream-helium.mjs --fetch, then record the new chromiumVersion, patchCount and treeSha256."
+  ],
+  "schemaVersion": 1,
+  "repository": "https://github.com/imputnet/helium",
+  "commit": "888f0fb4ee5efa66b3f23230bbbf751682162281",
+  "commitDate": "2026-10-12",
+  "chromiumVersion": "155.0.8059.39",
+  "license": "GPL-3.0",
+  "directory": "chromium/upstream/helium",
+  "paths": [
+    "LICENSE",
+    "LICENSE.ungoogled_chromium",
+    "patches",
+    "flags.gn",
+    "deps.ini",
+    "downloads.ini",
+    "pruning.list",
+    "domain_regex.list",
+    "domain_substitution.list",
+    "chromium_version.txt",
+    "version.txt",
+    "revision.txt",
+    "utils",
+    "resources"
+  ],
+  "licenseFiles": ["LICENSE", "LICENSE.ungoogled_chromium"],
+  "patchCount": 346,
+  "treeSha256": "8d8f2ce5a2de8c49c21097c8458b58def452dd4645b71970269f0fe54c48db61"
+}

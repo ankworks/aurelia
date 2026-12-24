@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Aurelia Browser - an original, privacy-oriented Chromium fork (workspace root for Aurelia-owned components, tooling and documentation).",
-  "license": "MPL-2.0",
+  "license": "GPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
