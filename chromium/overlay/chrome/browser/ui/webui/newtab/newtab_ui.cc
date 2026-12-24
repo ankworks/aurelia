@@ -1,5 +1,5 @@
 // Copyright 2026 The Aurelia Authors
-// Use of this source code is governed by the Mozilla Public License, v. 2.0,
+// Use of this source code is governed by the GNU General Public License, version 3,
 // that can be found in the LICENSE file at the repository root.
 
 #include "chrome/browser/ui/webui/newtab/newtab_ui.h"

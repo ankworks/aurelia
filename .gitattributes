@@ -44,3 +44,4 @@
 # byte-for-byte with `git apply`. Never let git touch their bytes.
 *.patch -text
 *.diff -text
+chromium/upstream/** -text

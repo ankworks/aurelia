@@ -1,0 +1,84 @@
+# Building on Helium
+
+Aurelia takes its browser features and interface from
+[Helium](https://github.com/imputnet/helium): the patches are copied, unchanged,
+into `chromium/upstream/helium/`. `config/upstream_helium.json` records the
+exact commit; `tools/chromium/upstream-helium.mjs` checks the copy against that
+record and can fetch it again.
+
+**Status: vendored, not built.** No Aurelia build has applied these patches.
+The build tools (`install-overlay.mjs`, `build.mjs`) do not apply them yet.
+
+## What is vendored
+
+| Item             | Value                                                                       |
+| ---------------- | --------------------------------------------------------------------------- |
+| Helium commit    | `888f0fb4ee5efa66b3f23230bbbf751682162281` (2026-10-12)                     |
+| Targets Chromium | 155.0.8059.39 (Aurelia pins 155.0.8059.40, the same build)                  |
+| Patches          | 346, applied in the order of `patches/series`                               |
+| Also copied      | GN flags, dependency lists, Helium's apply scripts (`utils/`) and resources |
+| Not copied       | `i18n/` (6 MB of translations), `devutils/`                                 |
+
+The commit is older than Helium's current one on purpose: current Helium
+targets Chromium 159, and its patches are written for that tree.
+
+## What was checked
+
+The 346 patches were applied in order, with `patch -p1`, to the files they
+touch as fetched from the pinned Chromium revision:
+
+- 333 applied with no rejected hunk.
+- 13 could not be checked: each touches a file that lives in a separate
+  repository Chromium pulls in (`third_party/devtools-frontend`,
+  `third_party/boringssl`, `third_party/search_engines_data`, and others), which
+  was not fetched. Their other files applied.
+
+This shows the patches fit the pinned source. It does not show the result
+compiles or runs.
+
+## What Helium brings
+
+- uBlock Origin built into the browser as a component, with Manifest V2 kept
+  (`ungoogled-chromium/extensions-manifestv2.patch`, `helium/core/ublock-*`).
+- Services switched off by changing defaults in the source, with switches in
+  Settings, so the browser does not report itself as managed by an organisation.
+- Helium's interface patches (`helium/ui/`) and settings pages
+  (`helium/settings/`).
+- No Safe Browsing, no Google sign-in, no local-network discovery, no field
+  trials, no reporting (`flags.gn`).
+
+## Before any build is given to a user
+
+The vendored patches are Helium's, so a build made from them alone is Helium
+under another name. These must be changed by Aurelia patches on top:
+
+1. **Helium's servers.** The patches name `services.helium.imput.net`,
+   `updates.helium.computer` and `crash.helium.computer`. Aurelia must not send
+   its users' requests there. Until Aurelia has its own, these features are to
+   be switched off: extension download proxy, update checks, filter-list
+   proxy, crash upload.
+2. **Name and branding.** Helium's name, icons and onboarding page are replaced
+   by Aurelia's. Helium's name and logo are not part of what GPL-3.0 grants.
+3. **Aurelia's own patch.** `chromium/patches/0001` still applies on top, but
+   five of its files are also changed by Helium and two hunks only apply with
+   fuzz, which `git apply` refuses. It has to be regenerated on the Helium
+   base.
+4. **Policy file.** `config/service_defaults.json` (policies and Web Store
+   extensions) overlaps with what Helium does in source. Once the Helium base
+   builds, the policy file should shrink to what Helium does not cover.
+5. **Safe Browsing.** Helium removes it. The owner had not decided on it; with
+   this base it is off.
+
+## Licence
+
+Helium is GPL-3.0; the ungoogled-chromium patches it carries are BSD-3-Clause.
+Both licence texts are in the vendored directory. Because a browser built with
+these patches must be distributed under GPL-3.0, Aurelia's own code moved from
+MPL-2.0 to GPL-3.0-only in the same change.
+
+## Moving to another Helium commit
+
+Change `commit` in `config/upstream_helium.json`, run
+`node tools/chromium/upstream-helium.mjs --fetch`, then record the new
+`chromiumVersion`, `patchCount` and `treeSha256` (`--digest` prints it). The
+check refuses a commit made for a Chromium build other than the pinned one.

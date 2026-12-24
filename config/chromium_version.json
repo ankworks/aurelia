@@ -13,7 +13,7 @@
     "namingReview": "docs/NAMING.md",
     "version": "0.1.0",
     "channel": "development",
-    "license": "MPL-2.0"
+    "license": "GPL-3.0-only"
   },
   "chromium": {
     "upstreamRepository": "https://github.com/chromium/chromium",

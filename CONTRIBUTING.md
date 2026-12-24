@@ -126,6 +126,6 @@ it in code.
 
 ## License
 
-By contributing you agree your contribution is licensed under MPL-2.0
+By contributing you agree your contribution is licensed under GPL-3.0-only
 ([LICENSE](LICENSE)). Do not paste code from sources whose license you have not
 verified, and never copy proprietary UI or assets.
