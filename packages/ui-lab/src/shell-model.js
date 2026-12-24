@@ -4,7 +4,8 @@
 
 /**
  * Pure window state for the UI Lab shell preview: tabs, each with its own
- * back/forward history, and the list of addresses typed so far.
+ * back/forward history and grouped into spaces; the addresses typed so far;
+ * and sample profiles and extensions for the toolbar.
  *
  * Every function returns a new state and never mutates its input, so the
  * preview element can render from the state alone and the rules below can be
@@ -18,14 +19,76 @@ const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
 // index -1 is the blank page every tab starts on; entries[0] is the first
 // address typed in it.
-const blankTab = (id) => ({ id, entries: [], index: -1, loads: 0 });
+const blankTab = (id, space) => ({
+  id,
+  space,
+  entries: [],
+  index: -1,
+  loads: 0,
+});
 
 export function createShell() {
-  return { tabs: [blankTab(1)], activeId: 1, nextId: 2, visited: [] };
+  return {
+    tabs: [blankTab(1, 1)],
+    activeId: 1,
+    nextId: 2,
+    visited: [],
+    spaces: [{ id: 1, name: 'Home', lastId: 1 }],
+    spaceId: 1,
+    // Sample data: the preview has no real profiles or extensions to list.
+    profiles: ['Personal', 'Work'],
+    profile: 'Personal',
+    extensions: [
+      { name: 'Translate', pinned: true },
+      { name: 'Blocker', pinned: true },
+      { name: 'Notes', pinned: false },
+    ],
+  };
 }
 
 export function activeTab(state) {
   return state.tabs.find((tab) => tab.id === state.activeId);
+}
+
+/** The tabs of the space on screen, in rail order. */
+export function spaceTabs(state) {
+  return state.tabs.filter((tab) => tab.space === state.spaceId);
+}
+
+/** Switches to another space. Each space remembers its selected tab. */
+export function selectSpace(state, id) {
+  const target = state.spaces.find((space) => space.id === id);
+  if (!target || id === state.spaceId) return state;
+  const spaces = state.spaces.map((space) =>
+    space.id === state.spaceId ? { ...space, lastId: state.activeId } : space,
+  );
+  return { ...state, spaces, spaceId: id, activeId: target.lastId };
+}
+
+/** Adds a space with one blank tab and switches to it. */
+export function addSpace(state) {
+  const id = state.nextId;
+  const tabId = id + 1;
+  const name = `Space ${state.spaces.length + 1}`;
+  const next = {
+    ...state,
+    spaces: [...state.spaces, { id, name, lastId: tabId }],
+    tabs: [...state.tabs, blankTab(tabId, id)],
+    nextId: id + 2,
+  };
+  return selectSpace(next, id);
+}
+
+export function selectProfile(state, name) {
+  return state.profiles.includes(name) ? { ...state, profile: name } : state;
+}
+
+/** Shows or hides an extension's button in the toolbar. */
+export function togglePinned(state, name) {
+  const extensions = state.extensions.map((item) =>
+    item.name === name ? { ...item, pinned: !item.pinned } : item,
+  );
+  return { ...state, extensions };
 }
 
 export function tabUrl(tab) {
@@ -58,7 +121,7 @@ export function tabTitle(tab) {
 
 /** Opens a blank tab at the end of the list and selects it. */
 export function addTab(state) {
-  const tab = blankTab(state.nextId);
+  const tab = blankTab(state.nextId, state.spaceId);
   return {
     ...state,
     tabs: [...state.tabs, tab],
@@ -68,7 +131,7 @@ export function addTab(state) {
 }
 
 export function selectTab(state, id) {
-  return state.tabs.some((tab) => tab.id === id)
+  return spaceTabs(state).some((tab) => tab.id === id)
     ? { ...state, activeId: id }
     : state;
 }
@@ -79,20 +142,22 @@ export function selectTab(state, id) {
  * replaces it with a blank one.
  */
 export function closeTab(state, id) {
-  const index = state.tabs.findIndex((tab) => tab.id === id);
+  const mine = spaceTabs(state);
+  const index = mine.findIndex((tab) => tab.id === id);
   if (index < 0) return state;
   const tabs = state.tabs.filter((tab) => tab.id !== id);
-  if (tabs.length === 0) {
+  const left = mine.filter((tab) => tab.id !== id);
+  if (left.length === 0) {
     return {
       ...state,
-      tabs: [blankTab(state.nextId)],
+      tabs: [...tabs, blankTab(state.nextId, state.spaceId)],
       activeId: state.nextId,
       nextId: state.nextId + 1,
     };
   }
   const activeId =
     state.activeId === id
-      ? tabs[Math.min(index, tabs.length - 1)].id
+      ? left[Math.min(index, left.length - 1)].id
       : state.activeId;
   return { ...state, tabs, activeId };
 }
@@ -158,7 +223,7 @@ export function suggestions(state, query) {
 
 /** Tabs whose title or address contains the query, in tab order. */
 export function filterTabs(state, query) {
-  return state.tabs.filter((tab) =>
+  return spaceTabs(state).filter((tab) =>
     matches(`${tabTitle(tab)} ${tabUrl(tab)}`, query),
   );
 }

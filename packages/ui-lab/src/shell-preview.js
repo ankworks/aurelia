@@ -6,7 +6,8 @@
  * <aurelia-shell-preview> - a UI Lab sketch of the browser window: a vertical
  * tab rail on the left (hide it, search it, add and close tabs), and a
  * toolbar with back, forward, reload and a plain-text address field that
- * suggests addresses typed earlier. There is no assistant or agent entry
+ * suggests addresses typed earlier, extension buttons, a profile menu, and
+ * spaces at the foot of the rail. There is no assistant or agent entry
  * point, by decision.
  *
  * This is a harness preview, not Chromium UI: it loads no pages and changes
@@ -14,6 +15,7 @@
  */
 import {
   activeTab,
+  addSpace,
   addTab,
   canGoBack,
   canGoForward,
@@ -24,11 +26,14 @@ import {
   goForward,
   navigate,
   reload,
+  selectProfile,
+  selectSpace,
   selectTab,
   splitAddress,
   suggestions,
   tabTitle,
   tabUrl,
+  togglePinned,
 } from './shell-model.js';
 
 const STYLE = `
@@ -66,6 +71,24 @@ const STYLE = `
   .new { flex: none; display: grid; place-items: center; height: 36px; margin-top: 6px; border-radius: 18px;
     border: 1px solid var(--aurelia-color-border, rgba(20, 22, 28, .12)); }
   .new:hover { background: var(--aurelia-color-background-elevated, #fff); }
+  .spaces { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: auto; padding-top: 8px; }
+  .space { max-width: 100%; height: 28px; padding: 0 10px; border-radius: 14px; overflow: hidden; white-space: nowrap;
+    text-overflow: ellipsis; color: var(--aurelia-color-text-muted, #5a6072); }
+  .space:hover { background: var(--aurelia-color-border, rgba(20, 22, 28, .12)); }
+  .space[aria-pressed='true'] { background: var(--aurelia-color-background-elevated, #fff);
+    color: var(--aurelia-color-text, #14161c); font-weight: 600; }
+
+  .pinned { flex: none; display: flex; gap: 2px; }
+  .icon.profile, .icon.profile:hover:not(:disabled) { margin-left: 4px; background: var(--aurelia-color-text, #14161c);
+    color: var(--aurelia-color-background-elevated, #fff); font-weight: 600; }
+  .window { flex: none; display: flex; gap: 8px; margin: 0 6px 0 12px; }
+  .window span { width: 12px; height: 12px; border-radius: 6px; background: var(--aurelia-color-border, rgba(20, 22, 28, .12)); }
+  .menu { position: absolute; z-index: 2; top: 42px; right: 12px; width: 220px; padding: 6px; border-radius: 12px;
+    background: var(--aurelia-color-background-elevated, #fff);
+    border: 1px solid var(--aurelia-color-border, rgba(20, 22, 28, .12));
+    box-shadow: var(--aurelia-effect-shadow-lg, 0 8px 24px rgba(20, 22, 28, .2)); }
+  .heading { margin: 4px 10px 6px; color: var(--aurelia-color-text-muted, #5a6072); }
+  .option[aria-checked='false'] svg { visibility: hidden; }
 
   .icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 14px;
     color: var(--aurelia-color-text-muted, #5a6072); }
@@ -108,6 +131,8 @@ const PATHS = {
   close: 'M7 7l10 10M17 7 7 17',
   plus: 'M12 6v12M6 12h12',
   history: 'M12 8v4l3 2M4.6 12a7.4 7.4 0 1 0 2.2-5.3M4 4.5V8h3.5',
+  blocks: 'M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7zM16.5 4v7M13 7.5h7',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -143,6 +168,9 @@ export class AureliaShellPreview extends HTMLElement {
   // What the suggestions are filtered by: empty on focus, so the address
   // already in the field does not hide everything else.
   #query = '';
+  // The open menu: 'extensions', 'profile' or 'ext:<name>'; and its button.
+  #menu = null;
+  #opener = null;
   #ui = null;
 
   connectedCallback() {
@@ -179,6 +207,12 @@ export class AureliaShellPreview extends HTMLElement {
       shown: el('span', { className: 'shown' }),
       suggest: el('div', { className: 'suggest', id: 'suggest' }),
       page: el('div', { className: 'page' }),
+      pinned: el('div', { className: 'pinned' }),
+      extensions: iconButton('blocks', 'Extensions'),
+      profile: el('button', { className: 'icon profile', type: 'button' }),
+      menu: el('div', { className: 'menu' }),
+      spaces: el('div', { className: 'spaces' }),
+      newSpace: iconButton('plus', 'New space'),
     };
     ui.filter.setAttribute('aria-label', 'Search tabs');
     ui.tabs.setAttribute('aria-label', 'Tabs');
@@ -190,12 +224,25 @@ export class AureliaShellPreview extends HTMLElement {
     ui.shown.setAttribute('aria-hidden', 'true');
     ui.suggest.setAttribute('role', 'listbox');
     ui.suggest.setAttribute('aria-label', 'Typed earlier');
+    ui.extensions.setAttribute('aria-haspopup', 'menu');
+    ui.profile.setAttribute('aria-haspopup', 'menu');
+    ui.menu.setAttribute('role', 'menu');
+    ui.spaces.setAttribute('role', 'group');
+    ui.spaces.setAttribute('aria-label', 'Spaces');
+    // Drawn only: the real buttons belong to the window, not to this page.
+    const windowButtons = el('div', { className: 'window' }, [
+      el('span'),
+      el('span'),
+      el('span'),
+    ]);
+    windowButtons.setAttribute('aria-hidden', 'true');
     ui.address = el('div', { className: 'address' }, [ui.input, ui.shown]);
     ui.rail = el('aside', { className: 'rail' }, [
       el('div', { className: 'rail-head' }, [ui.hide, ui.find]),
       ui.filter,
       ui.tabs,
       ui.add,
+      ui.spaces,
     ]);
     const main = el('div', { className: 'main' }, [
       el('div', { className: 'bar' }, [
@@ -204,8 +251,13 @@ export class AureliaShellPreview extends HTMLElement {
         ui.forward,
         ui.reload,
         ui.address,
+        ui.pinned,
+        ui.extensions,
+        ui.profile,
+        windowButtons,
       ]),
       ui.suggest,
+      ui.menu,
       ui.page,
     ]);
     this.shadowRoot.append(
@@ -236,6 +288,30 @@ export class AureliaShellPreview extends HTMLElement {
       this.#apply(goForward(this.#state)),
     );
     ui.reload.addEventListener('click', () => this.#apply(reload(this.#state)));
+    ui.extensions.addEventListener('click', () =>
+      this.#toggleMenu('extensions', ui.extensions),
+    );
+    ui.profile.addEventListener('click', () =>
+      this.#toggleMenu('profile', ui.profile),
+    );
+    ui.menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.#closeMenu();
+    });
+    // A click anywhere else in the window closes the open menu.
+    this.shadowRoot.addEventListener('click', (event) => {
+      const path = event.composedPath();
+      if (
+        this.#menu &&
+        !path.includes(ui.menu) &&
+        !path.includes(this.#opener)
+      ) {
+        this.#menu = null;
+        this.#render();
+      }
+    });
+    ui.newSpace.addEventListener('click', () =>
+      this.#toSpace(addSpace(this.#state)),
+    );
 
     ui.input.addEventListener('focus', () => {
       ui.input.select();
@@ -264,6 +340,35 @@ export class AureliaShellPreview extends HTMLElement {
     this.#ui.input.blur();
     this.#suggesting = false;
     this.#render();
+  }
+
+  #toggleMenu(kind, opener) {
+    if (this.#menu === kind) {
+      this.#closeMenu();
+      return;
+    }
+    this.#menu = kind;
+    this.#opener = opener;
+    this.#render();
+    this.#ui.menu.querySelector('button')?.focus();
+  }
+
+  #closeMenu() {
+    const label = this.#opener?.getAttribute('aria-label');
+    this.#menu = null;
+    this.#render();
+    // A pinned extension's button is rebuilt on render; find it again.
+    const again = [...this.#ui.pinned.children].find(
+      (node) => node.getAttribute('aria-label') === label,
+    );
+    const back = this.#opener?.isConnected ? this.#opener : again;
+    (back ?? this.#ui.extensions).focus();
+  }
+
+  #toSpace(next) {
+    this.#finding = false;
+    this.#apply(next);
+    this.#ui.spaces.querySelector('[aria-pressed="true"]').focus();
   }
 
   #setFinding(finding) {
@@ -339,6 +444,103 @@ export class AureliaShellPreview extends HTMLElement {
 
     this.#renderTabs();
     this.#renderSuggestions();
+    this.#renderChrome();
+  }
+
+  #renderChrome() {
+    const ui = this.#ui;
+    const state = this.#state;
+    const kind = this.#menu;
+
+    ui.pinned.replaceChildren(
+      ...state.extensions
+        .filter((item) => item.pinned)
+        .map((item) => {
+          const own = `ext:${item.name}`;
+          const button = el('button', { className: 'icon', type: 'button' }, [
+            el('span', { className: 'mark' }, [item.name[0]]),
+          ]);
+          button.setAttribute('aria-label', item.name);
+          button.setAttribute('aria-haspopup', 'menu');
+          button.setAttribute('aria-expanded', String(kind === own));
+          button.addEventListener('click', () => this.#toggleMenu(own, button));
+          return button;
+        }),
+    );
+    ui.extensions.setAttribute('aria-expanded', String(kind === 'extensions'));
+    ui.profile.textContent = state.profile[0];
+    ui.profile.setAttribute('aria-label', `Profile: ${state.profile}`);
+    ui.profile.setAttribute('aria-expanded', String(kind === 'profile'));
+
+    ui.spaces.replaceChildren(
+      ...state.spaces.map((space) => {
+        const button = el('button', { className: 'space', type: 'button' }, [
+          space.name,
+        ]);
+        button.setAttribute('aria-pressed', String(space.id === state.spaceId));
+        button.addEventListener('click', () =>
+          this.#toSpace(selectSpace(this.#state, space.id)),
+        );
+        return button;
+      }),
+      ui.newSpace,
+    );
+
+    let heading = '';
+    let items = [];
+    if (kind === 'extensions') {
+      heading = 'Show in toolbar';
+      items = state.extensions.map((item, index) => ({
+        label: item.name,
+        role: 'menuitemcheckbox',
+        checked: item.pinned,
+        run: () => {
+          this.#apply(togglePinned(this.#state, item.name));
+          ui.menu.querySelectorAll('button')[index].focus();
+        },
+      }));
+    } else if (kind === 'profile') {
+      heading = 'Profile';
+      items = state.profiles.map((name) => ({
+        label: name,
+        role: 'menuitemradio',
+        checked: name === state.profile,
+        run: () => {
+          this.#state = selectProfile(this.#state, name);
+          this.#closeMenu();
+        },
+      }));
+    } else if (kind) {
+      const name = kind.slice('ext:'.length);
+      heading = name;
+      items = [
+        {
+          label: 'Remove from toolbar',
+          role: 'menuitem',
+          run: () => {
+            this.#state = togglePinned(this.#state, name);
+            this.#closeMenu();
+          },
+        },
+      ];
+    }
+    ui.menu.hidden = !kind;
+    ui.menu.setAttribute('aria-label', heading);
+    ui.menu.replaceChildren(
+      el('p', { className: 'heading' }, [heading]),
+      ...items.map((item) => {
+        const checkable = item.role !== 'menuitem';
+        const button = el('button', { className: 'option', type: 'button' }, [
+          ...(checkable ? [icon('check')] : []),
+          el('span', { className: 'title' }, [item.label]),
+        ]);
+        button.setAttribute('role', item.role);
+        if (checkable)
+          button.setAttribute('aria-checked', String(item.checked));
+        button.addEventListener('click', item.run);
+        return button;
+      }),
+    );
   }
 
   #renderTabs() {
