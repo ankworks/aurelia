@@ -14,6 +14,9 @@ import './newtab-app.js';
 // Import Command Palette component
 import './command-palette.js';
 
+// Import the browser shell preview
+import './shell-preview.js';
+
 // Initialize the harness
 document.addEventListener('DOMContentLoaded', () => {
   // Build the appended sections first: the wiring below queries them
@@ -41,6 +44,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (main) {
     main.appendChild(newtabSection);
     main.appendChild(commandPaletteSection);
+    const shellSection = document.createElement('section');
+    shellSection.innerHTML = `
+      <h2>Browser Shell Preview</h2>
+      <p class="lede">A sketch of the window: vertical tabs on the left, a toolbar with a plain address field. It loads no pages and is NOT the browser.</p>
+      <aurelia-shell-preview></aurelia-shell-preview>
+    `;
+    main.appendChild(shellSection);
   }
 
   // Add theme display
