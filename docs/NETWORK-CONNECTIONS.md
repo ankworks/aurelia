@@ -29,6 +29,10 @@ from. Automated verification is planned in M3
 | 9   | Extension update endpoints                                       | Keeping installed extensions updated                   | Extension update check                                           | Extension update request (Chromium behaviour)                                                        | Only if the user installs extensions  | Remove extensions; enterprise policy can restrict them            | Future policy `ExtensionInstallBlocklist`                    |
 | 10  | CRLSet / component updater (Chromium)                            | Security data updates                                  | Background                                                       | Inherited Chromium behaviour                                                                         | Inherited                             | Inherited Chromium switches; documented for completeness          | -                                                            |
 
+Row 9 applies from first start: Aurelia installs uBlock Origin Lite and Bitwarden
+from the Chrome Web Store (`clients2.google.com`) and updates them there; see
+[SERVICE-DEFAULTS.md](SERVICE-DEFAULTS.md). **NOT VERIFIED** on a build.
+
 ## Explicitly not present
 
 | Not present                                   | Why it matters                                                                                                                                           |

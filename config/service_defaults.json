@@ -1,0 +1,164 @@
+{
+  "$comment": [
+    "Aurelia Browser - services switched off by default, and the extensions installed in their place.",
+    "Every policy name was checked against components/policy/resources/templates/policy_definitions at the pinned Chromium revision.",
+    "A policy the pinned revision marks deprecated or no longer supports must not be listed: Chromium ignores it without an error.",
+    "tools/chromium/service-defaults.mjs turns this file into the policy and extension files a package ships."
+  ],
+  "schemaVersion": 1,
+  "chromiumRevision": "cfaadc5a132d78e1828635aa8405a499f3e14864",
+  "verifiedAt": "2026-12-24",
+  "policies": [
+    {
+      "name": "MetricsReportingEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/MetricsReportingEnabled.yaml",
+      "reason": "No usage or crash data is reported to Google."
+    },
+    {
+      "name": "UrlKeyedAnonymizedDataCollectionEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/UrlKeyedAnonymizedDataCollectionEnabled.yaml",
+      "reason": "Visited addresses are not sent to Google to 'make searches and browsing better'."
+    },
+    {
+      "name": "GenAiDefaultSettings",
+      "value": 2,
+      "level": "mandatory",
+      "definition": "GenerativeAI/GenAiDefaultSettings.yaml",
+      "reason": "Aurelia ships no AI assistant; 2 is 'Do not allow GenAI features'."
+    },
+    {
+      "name": "GeminiSettings",
+      "value": 1,
+      "level": "mandatory",
+      "definition": "GenerativeAI/GeminiSettings.yaml",
+      "reason": "1 is 'Do not allow Gemini integrations'."
+    },
+    {
+      "name": "AIModeSettings",
+      "value": 1,
+      "level": "mandatory",
+      "definition": "GenerativeAI/AIModeSettings.yaml",
+      "reason": "1 is 'Do not allow AI Mode integrations'."
+    },
+    {
+      "name": "BrowserSignin",
+      "value": 0,
+      "level": "mandatory",
+      "definition": "Miscellaneous/BrowserSignin.yaml",
+      "reason": "Owner decision: no Google sign-in in the browser. 0 is 'Disable browser sign-in'."
+    },
+    {
+      "name": "SyncDisabled",
+      "value": true,
+      "level": "mandatory",
+      "definition": "Miscellaneous/SyncDisabled.yaml",
+      "reason": "Owner decision: no Google sync."
+    },
+    {
+      "name": "EnableMediaRouter",
+      "value": false,
+      "level": "mandatory",
+      "definition": "GoogleCast/EnableMediaRouter.yaml",
+      "reason": "Owner decision: no casting, so the browser does not look for devices on the local network."
+    },
+    {
+      "name": "TranslateEnabled",
+      "value": false,
+      "level": "recommended",
+      "definition": "Miscellaneous/TranslateEnabled.yaml",
+      "reason": "Owner decision: Google page translation is off until the user turns it on."
+    },
+    {
+      "name": "BackgroundModeEnabled",
+      "value": false,
+      "level": "recommended",
+      "definition": "Miscellaneous/BackgroundModeEnabled.yaml",
+      "reason": "Owner decision: nothing keeps running after the last window closes."
+    },
+    {
+      "name": "SpellcheckEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/SpellcheckEnabled.yaml",
+      "reason": "Owner decision: spellcheck off. Chromium does not accept this policy as a recommendation, so the user cannot turn it back on."
+    },
+    {
+      "name": "LiveCaptionEnabled",
+      "value": false,
+      "level": "recommended",
+      "definition": "Accessibility/LiveCaptionEnabled.yaml",
+      "reason": "Owner decision: Live Caption off, so its speech model is not downloaded or run."
+    },
+    {
+      "name": "HistoryClustersVisible",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/HistoryClustersVisible.yaml",
+      "reason": "Owner decision: history stays a plain list, without grouping by topic."
+    },
+    {
+      "name": "PromotionsEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/PromotionsEnabled.yaml",
+      "reason": "Owner decision: no promotional content."
+    },
+    {
+      "name": "FeedbackSurveysEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/FeedbackSurveysEnabled.yaml",
+      "reason": "Owner decision: no in-product surveys."
+    },
+    {
+      "name": "DefaultBrowserSettingEnabled",
+      "value": false,
+      "level": "mandatory",
+      "definition": "Miscellaneous/DefaultBrowserSettingEnabled.yaml",
+      "reason": "Owner decision: no 'make this your default browser' prompt at startup."
+    },
+    {
+      "name": "PasswordManagerEnabled",
+      "value": false,
+      "level": "recommended",
+      "definition": "PasswordManager/PasswordManagerEnabled.yaml",
+      "reason": "Owner decision: the built-in password manager is off because Bitwarden is installed."
+    }
+  ],
+  "extensions": [
+    {
+      "id": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "name": "uBlock Origin Lite",
+      "updateUrl": "https://clients2.google.com/service/update2/crx",
+      "reason": "Content blocker. The Manifest V3 edition, because the pinned Chromium no longer supports the policy that kept Manifest V2 extensions such as uBlock Origin running (ExtensionManifestV2Availability, supported through 138)."
+    },
+    {
+      "id": "nngceckbapebfimnlniiiahkandclblb",
+      "name": "Bitwarden Password Manager",
+      "updateUrl": "https://clients2.google.com/service/update2/crx",
+      "reason": "Password manager that replaces the built-in one."
+    }
+  ],
+  "pending": [
+    {
+      "decision": "Remove local-network discovery from the binary (GN enable_mdns, enable_service_discovery)",
+      "blockedBy": "Stock Chromium does not compile with these off; ungoogled-chromium carries fix-building-without-mdns-and-service-discovery.patch. Needs that patch ported and a full build."
+    },
+    {
+      "decision": "Privacy Sandbox off",
+      "blockedBy": "The PrivacySandbox* policies are deprecated at the pinned revision. Needs a source patch."
+    },
+    {
+      "decision": "Strip unused resources from the build (illustrations, AI pages, Google promotions)",
+      "blockedBy": "Source patches, then a full build to measure the result."
+    },
+    {
+      "decision": "Update pings and RLZ off",
+      "blockedBy": "Nothing to switch: enable_rlz is false for a build that is not Chrome-branded, and a Chromium build ships no updater. To be confirmed by capturing traffic from a build."
+    }
+  ]
+}
