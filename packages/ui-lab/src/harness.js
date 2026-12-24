@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shellSection = document.createElement('section');
     shellSection.innerHTML = `
       <h2>Browser Shell Preview</h2>
-      <p class="lede">A sketch of a minimal window: address text, a tab overview, the page as a card. It loads no pages and is NOT the browser.</p>
+      <p class="lede">A sketch of the window: vertical tabs on the left, a toolbar with a plain address field. It loads no pages and is NOT the browser.</p>
       <aurelia-shell-preview></aurelia-shell-preview>
     `;
     main.appendChild(shellSection);
