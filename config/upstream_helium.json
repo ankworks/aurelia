@@ -29,5 +29,11 @@
   ],
   "licenseFiles": ["LICENSE", "LICENSE.ungoogled_chromium"],
   "patchCount": 346,
-  "treeSha256": "8d8f2ce5a2de8c49c21097c8458b58def452dd4645b71970269f0fe54c48db61"
+  "treeSha256": "8d8f2ce5a2de8c49c21097c8458b58def452dd4645b71970269f0fe54c48db61",
+  "linuxPlatform": {
+    "repository": "https://github.com/imputnet/helium-linux",
+    "commit": "52ad0e4b3c9716800fd7c6fcbf5aa3500a2d884e",
+    "commitDate": "2026-10-09",
+    "license": "GPL-3.0"
+  }
 }

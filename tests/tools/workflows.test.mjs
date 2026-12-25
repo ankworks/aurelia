@@ -42,6 +42,7 @@ describe('workflow deployment', () => {
     expect(workflows).toEqual([
       'chromium-build.yml',
       'chromium-heavy-build-windows.yml',
+      'chromium-helium-linux.yml',
       'chromium-hosted-windows-experiment.yml',
       'chromium-update-watch.yml',
       'ci-fast.yml',

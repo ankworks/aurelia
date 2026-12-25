@@ -7,7 +7,7 @@ exact commit; `tools/chromium/upstream-helium.mjs` checks the copy against that
 record and can fetch it again.
 
 **Status: vendored, not built.** No Aurelia build has applied these patches.
-The build tools (`install-overlay.mjs`, `build.mjs`) do not apply them yet.
+A GitHub Actions workflow that builds them exists and has not run yet.
 
 ## What is vendored
 
@@ -46,6 +46,27 @@ compiles or runs.
   (`helium/settings/`).
 - No Safe Browsing, no Google sign-in, no local-network discovery, no field
   trials, no reporting (`flags.gn`).
+
+## Building on GitHub Actions
+
+`chromium-helium-linux.yml` (started by hand) builds the vendored patches for
+Linux x64 on a standard GitHub-hosted runner (4 cores, 16 GB). One job cannot
+finish a Chromium build in 6 hours on that machine, so the build is a chain of
+up to eight jobs: each restores the build tree from an artifact, compiles for
+4.5 hours and saves the tree for the next. The platform scripts are Helium's
+own (`helium-linux`, at the commit in `config/upstream_helium.json`).
+
+Not verified: the workflow has never run. Known risks are runner disk space
+while the build tree is restored, and memory at the final link.
+
+Why this should work: ungoogled-chromium builds Chromium 159 for Windows this
+way on free `windows-2022` runners, in six chained jobs over about 32 hours
+([run 50365783134](https://github.com/ungoogled-software/ungoogled-chromium-windows/actions/runs/50365783134)).
+Helium itself builds on paid 64-core runners and keeps a ten-job chain for
+free ones.
+
+Differences from a Helium release build, to fit the runner: no official build
+(no link-time optimisation, no profile), no debug symbols.
 
 ## Before any build is given to a user
 
