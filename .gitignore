@@ -69,3 +69,4 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+/helium-linux/
