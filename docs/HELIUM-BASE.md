@@ -6,8 +6,9 @@ into `chromium/upstream/helium/`. `config/upstream_helium.json` records the
 exact commit; `tools/chromium/upstream-helium.mjs` checks the copy against that
 record and can fetch it again.
 
-**Status: vendored, not built.** No Aurelia build has applied these patches.
-A GitHub Actions workflow that builds them exists and has not run yet.
+**Status: built once for Linux, as Helium.** Run 51759256532 built the vendored
+patches on a 16-core runner in 1 h 25 min and the browser started. That build
+predates the renaming below; no build with the Aurelia name has been made.
 
 ## What is vendored
 
@@ -61,7 +62,7 @@ third-party runner service installed on the organisation, which has a monthly
 free allowance. That is an exception to the rule that Chromium is compiled only
 on GitHub-hosted runners, made by the owner for speed.
 
-Not verified: no run of the workflow has finished. Known risks are runner disk space
+Not verified: a run on the standard runner has not finished. Known risks are runner disk space
 while the build tree is restored, and memory at the final link.
 
 Why this should work: ungoogled-chromium builds Chromium 159 for Windows this
@@ -75,16 +76,22 @@ Differences from a Helium release build, to fit the runner: no official build
 
 ## Before any build is given to a user
 
-The vendored patches are Helium's, so a build made from them alone is Helium
-under another name. These must be changed by Aurelia patches on top:
+`tools/ci/aurelia-rebrand.py` runs on the patched source before the build files
+are generated. It has been run on the lines Helium's patches add, not yet in a
+build.
 
-1. **Helium's servers.** The patches name `services.helium.imput.net`,
-   `updates.helium.computer` and `crash.helium.computer`. Aurelia must not send
-   its users' requests there. Until Aurelia has its own, these features are to
-   be switched off: extension download proxy, update checks, filter-list
-   proxy, crash upload.
-2. **Name and branding.** Helium's name, icons and onboarding page are replaced
-   by Aurelia's. Helium's name and logo are not part of what GPL-3.0 grants.
+1. **Helium's servers: done in source.** The addresses
+   `services.helium.imput.net`, `updates.helium.computer` and
+   `crash.helium.computer` are replaced by addresses that cannot be reached, and
+   the switch that lets the browser use such services starts off. The script
+   fails if either Helium domain is left in a file Helium's patches touch.
+   Effect to check in a build: installing extensions and updating uBlock
+   Origin's filter lists with the switch off.
+2. **Name: done for what the user reads.** The product name in the string
+   files, `BRANDING`, the flag descriptions and the crash client becomes
+   Aurelia; Helium's copyright lines stay. Still Helium's: the icons and logo
+   (the repository has no Aurelia logo), the `helium://` address scheme, the
+   profile directory, and the names of files other than the launcher.
 3. **Aurelia's own patch.** `chromium/patches/0001` still applies on top, but
    five of its files are also changed by Helium and two hunks only apply with
    fuzz, which `git apply` refuses. It has to be regenerated on the Helium

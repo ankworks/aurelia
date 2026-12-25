@@ -70,3 +70,4 @@ Thumbs.db
 *.log
 npm-debug.log*
 /helium-linux/
+__pycache__/
