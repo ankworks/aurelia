@@ -11,18 +11,26 @@ name: Chromium build on the Helium base (Linux, staged)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Machine to build on. The 16-core one is a third-party runner with a monthly free allowance.
+        type: choice
+        default: ubuntu-24.04
+        options:
+          - ubuntu-24.04
+          - blacksmith-16vcpu-ubuntu-2404
 
 permissions:
   contents: read
 
 concurrency:
-  group: chromium-helium-linux
+  group: chromium-helium-linux-${{ inputs.runner }}
   cancel-in-progress: false
 
 jobs:
   prepare:
     name: Fetch, patch and configure
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -49,7 +57,7 @@ jobs:
   part_01:
     name: Compile, part 1
     needs: prepare
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -97,7 +105,7 @@ jobs:
     name: Compile, part 2
     needs: part_01
     if: needs.part_01.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -145,7 +153,7 @@ jobs:
     name: Compile, part 3
     needs: part_02
     if: needs.part_02.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -193,7 +201,7 @@ jobs:
     name: Compile, part 4
     needs: part_03
     if: needs.part_03.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -241,7 +249,7 @@ jobs:
     name: Compile, part 5
     needs: part_04
     if: needs.part_04.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -289,7 +297,7 @@ jobs:
     name: Compile, part 6
     needs: part_05
     if: needs.part_05.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -337,7 +345,7 @@ jobs:
     name: Compile, part 7
     needs: part_06
     if: needs.part_06.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}
@@ -385,7 +393,7 @@ jobs:
     name: Compile, part 8
     needs: part_07
     if: needs.part_07.outputs.status == 'running'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 350
     outputs:
       status: ${{ steps.build.outputs.status }}

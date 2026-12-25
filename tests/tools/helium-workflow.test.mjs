@@ -25,10 +25,23 @@ const entry = readFileSync(
 const parts = [...workflow.matchAll(/^ {2}(part_\d\d):$/gm)].map((m) => m[1]);
 
 describe('staged Linux build workflow', () => {
-  it('starts only by hand and on a GitHub-hosted runner', () => {
-    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n\npermissions:/m);
+  it('starts only by hand, on a runner picked from a fixed list', () => {
+    expect(workflow).toMatch(/^on:\n {2}workflow_dispatch:\n {4}inputs:/m);
+    expect(workflow).not.toMatch(/^ {2}(push|pull_request|schedule):/m);
     const runners = [...workflow.matchAll(/runs-on: (.+)/g)].map((m) => m[1]);
-    expect(new Set(runners)).toEqual(new Set(['ubuntu-24.04']));
+    expect(new Set(runners)).toEqual(new Set(['${{ inputs.runner }}']));
+    const options = workflow.split('options:\n')[1].split('\n\n')[0];
+    expect(options.trim().split(/\s*- /).filter(Boolean)).toEqual([
+      'ubuntu-24.04',
+      'blacksmith-16vcpu-ubuntu-2404',
+    ]);
+    expect(workflow).toContain('default: ubuntu-24.04');
+  });
+
+  it('does not make a run on one machine wait for a run on the other', () => {
+    expect(workflow).toContain(
+      'group: chromium-helium-linux-${{ inputs.runner }}',
+    );
   });
 
   it('chains every part to the one before it', () => {
