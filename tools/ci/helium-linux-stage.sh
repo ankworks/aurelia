@@ -46,6 +46,7 @@ fetch() {
   diff "${repo_root}/chromium/upstream/helium/flags.gn" "${helium_dir}/flags.gn"
 
   cp "${repo_root}/tools/ci/helium-linux-entry.sh" "${platform_dir}/aurelia-entry.sh"
+  cp "${repo_root}/tools/ci/aurelia-rebrand.py" "${platform_dir}/aurelia-rebrand.py"
 }
 
 build_image() {
@@ -98,6 +99,9 @@ package() {
     libvulkan.so.1 vk_swiftshader_icd.json args.gn; do
     cp "${out}/${file}" "${stage}/"
   done
+  # The launcher is the only file that can take the new name: the others are
+  # looked up by the browser under the names they were built with.
+  mv "${stage}/helium" "${stage}/aurelia"
   cp "${out}/locales/"*.pak "${stage}/locales/"
   tar -C "${repo_root}" -cf - "${name}" | zstd -f -T0 -10 -o "${repo_root}/${name}.tar.zst"
   sha256sum "${repo_root}/${name}.tar.zst"
