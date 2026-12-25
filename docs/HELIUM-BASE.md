@@ -56,7 +56,12 @@ up to eight jobs: each restores the build tree from an artifact, compiles for
 4.5 hours and saves the tree for the next. The platform scripts are Helium's
 own (`helium-linux`, at the commit in `config/upstream_helium.json`).
 
-Not verified: the workflow has never run. Known risks are runner disk space
+The `runner` input can instead pick a 16-core machine from Blacksmith, a
+third-party runner service installed on the organisation, which has a monthly
+free allowance. That is an exception to the rule that Chromium is compiled only
+on GitHub-hosted runners, made by the owner for speed.
+
+Not verified: no run of the workflow has finished. Known risks are runner disk space
 while the build tree is restored, and memory at the final link.
 
 Why this should work: ungoogled-chromium builds Chromium 159 for Windows this

@@ -17,18 +17,26 @@ head = f'''name: Chromium build on the Helium base (Linux, staged)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Machine to build on. The 16-core one is a third-party runner with a monthly free allowance.
+        type: choice
+        default: ubuntu-24.04
+        options:
+          - ubuntu-24.04
+          - blacksmith-16vcpu-ubuntu-2404
 
 permissions:
   contents: read
 
 concurrency:
-  group: chromium-helium-linux
+  group: chromium-helium-linux-${{{{ inputs.runner }}}}
   cancel-in-progress: false
 
 jobs:
   prepare:
     name: Fetch, patch and configure
-    runs-on: ubuntu-24.04
+    runs-on: ${{{{ inputs.runner }}}}
     timeout-minutes: 240
     steps:
       - uses: {CO}
@@ -61,7 +69,7 @@ def part(i):
   part_{i:02d}:
     name: Compile, part {i}
     needs: {prev}
-{cond}    runs-on: ubuntu-24.04
+{cond}    runs-on: ${{{{ inputs.runner }}}}
     timeout-minutes: 350
     outputs:
       status: ${{{{ steps.build.outputs.status }}}}
