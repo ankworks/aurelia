@@ -90,6 +90,25 @@ describe('renaming the patched source to Aurelia', () => {
     );
   });
 
+  it('serves its own pages under aurelia://', () => {
+    expect(read('content/public/common/url_constants.h')).toContain(
+      'kHeliumUIScheme[] = "aurelia"',
+    );
+    expect(read('components/url_formatter/url_fixer.cc')).toContain(
+      'kHeliumUIScheme[] = "aurelia"',
+    );
+    expect(read('components/omnibox/browser/builtin_provider.cc')).toContain(
+      'replace(0, 6, u"aurelia")',
+    );
+    const found = spawnSync('grep', ['-rlE', '"helium"|helium://', root], {
+      encoding: 'utf8',
+    });
+    // Only the comment in a string file, which the string pass rewrites.
+    expect(found.stdout.trim().split('\n')).toEqual([
+      path.join(root, 'chrome/app/settings_strings.grdp'),
+    ]);
+  });
+
   it('fails when a server address it expects is missing', () => {
     expect(() => run(root)).toThrow(/expected 1 of/);
   });

@@ -89,9 +89,13 @@ build.
    Origin's filter lists with the switch off.
 2. **Name: done for what the user reads.** The product name in the string
    files, `BRANDING`, the flag descriptions and the crash client becomes
-   Aurelia; Helium's copyright lines stay. Still Helium's: the icons and logo
-   (the repository has no Aurelia logo), the `helium://` address scheme, the
-   profile directory, and the names of files other than the launcher.
+   Aurelia; Helium's copyright lines stay. The browser's own pages are
+   `aurelia://`. On Linux the profile directory is `aurelia`, the desktop file
+   `aurelia.desktop`, and the package details name Aurelia and this
+   repository. Still Helium's: the icons and logo, the names of the built
+   files other than the launcher (`helium_crashpad_handler`, and the process
+   and window class names tied to the binary name), and identifiers in the
+   source. An existing Helium profile is not picked up.
 3. **Aurelia's own patch.** `chromium/patches/0001` still applies on top, but
    five of its files are also changed by Helium and two hunks only apply with
    fuzz, which `git apply` refuses. It has to be regenerated on the Helium

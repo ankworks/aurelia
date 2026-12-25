@@ -31,7 +31,8 @@ case "${AURELIA_MODE}" in
     helium_apply_translations
     helium_version
     helium_resources
-    python3 /repo/aurelia-rebrand.py --src "${_src_dir}" --helium "${_main_repo}"
+    python3 /repo/aurelia-rebrand.py --src "${_src_dir}" --helium "${_main_repo}" \
+      --platform /repo
     write_gn_args
     runner_gn_args
     fix_tool_downloading

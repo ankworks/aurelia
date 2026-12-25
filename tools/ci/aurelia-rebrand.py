@@ -7,12 +7,14 @@ applied to the Chromium tree, and before the build files are generated:
   1. names     the product name shown to the user becomes Aurelia
   2. services  nothing in the browser points at Helium's servers, and the
                switch that lets the browser use such services starts off
+  3. addresses the browser's own pages are aurelia://, and on Linux the
+               profile directory and desktop file are named aurelia
 
 Every edit is counted. If an expected line is not found the script fails, so a
 change upstream cannot silently leave Helium's name or servers in a build.
 
-Not done here: icons, the helium:// address scheme, the profile directory name
-and identifiers in the source. See docs/HELIUM-BASE.md.
+Not done here: icons, the names of the built files, and identifiers in the
+source. See docs/HELIUM-BASE.md.
 """
 import argparse
 import re
@@ -32,6 +34,7 @@ KEEP = ('Authors', 'Copyright')
 REGEXES = '''REPLACEMENT_REGEXES_STR = [
     (r'Helium( Authors)', r'Helium_unreplace\\1'),
     (r'(?<![\\w.:/-])Helium(?![\\w/])', r'%s'),
+    (r'(\\b)helium://', r'\\1aurelia://'),
     (r'_unreplace', r''),
 ]
 ''' % NAME
@@ -49,6 +52,37 @@ SERVICE_EDITS = [
     ('set_ping_enabled_domain("helium.computer")',
      'set_ping_enabled_domain("aurelia.invalid")', 1),
 ]
+# The scheme of the browser's own pages. The omnibox edit swaps the six
+# letters of "chrome", so the new word may have any length.
+SCHEME_EDITS = [
+    ('kHeliumUIScheme[] = "helium"', 'kHeliumUIScheme[] = "aurelia"', 2),
+    ('replace(0, 6, u"helium")', 'replace(0, 6, u"aurelia")', 1),
+    ("protocol === 'helium:'", "protocol === 'aurelia:'", 1),
+    ("createTextNode('helium://')", "createTextNode('aurelia://')", 1),
+]
+
+# Names the Linux platform patches give the profile directory and desktop file.
+LINUX_EDITS = [
+    ('data_dir_basename = "net.imput.helium"', 'data_dir_basename = "aurelia"',
+     1),
+    ('return "helium.desktop"', 'return "aurelia.desktop"', 1),
+    ('kBrowserDisplayName[] = "helium"', 'kBrowserDisplayName[] = "aurelia"',
+     1),
+    ('#define PRODUCT_STRING "Helium"', '#define PRODUCT_STRING "Aurelia"', 1),
+    # Package details read by the Linux installer scripts.
+    ('PACKAGE="helium"', 'PACKAGE="aurelia"', 1),
+    ('MENUNAME="Helium"', 'MENUNAME="Aurelia"', 1),
+    ('MAINTNAME="imput"', 'MAINTNAME="ankworks"', 1),
+    ('RDN="net.imput.helium"', 'RDN="bond.ankworks.aurelia"', 1),
+    ('DEVELOPER_NAME="The Helium Authors"',
+     'DEVELOPER_NAME="The Aurelia Authors"', 1),
+    ('https://helium.computer', 'https://github.com/ankworks/aurelia', 2),
+    ('https://github.com/imputnet/helium-linux/issues',
+     'https://github.com/ankworks/aurelia/issues', 1),
+    ('MAINTMAIL="helium@imput.net"',
+     'MAINTMAIL="365034989+rogeliobechtelar@users.noreply.github.com"', 1),
+]
+
 FORBIDDEN = ('helium.computer', 'helium.imput.net')
 
 # Files outside the string files where Helium's name reaches the user.
@@ -60,10 +94,10 @@ NAME_FILES = [
 NAME_SUFFIXES = ('.html', '.ts', '.js')
 
 
-def patched_files(helium):
-    """Paths in the Chromium tree that Helium's patches create or change."""
-    found = []
-    patches = helium / 'patches'
+def patched_files(root, found=None):
+    """Paths in the Chromium tree that the patches under root change."""
+    found = [] if found is None else found
+    patches = root / 'patches'
     for line in (patches / 'series').read_text(encoding='utf-8').splitlines():
         line = line.split('#')[0].strip()
         if not line:
@@ -106,8 +140,8 @@ def rename_in_files(src, files):
     return total
 
 
-def disable_services(src, files):
-    counts = [0] * len(SERVICE_EDITS)
+def apply_edits(src, files, edits):
+    counts = [0] * len(edits)
     for name in files:
         path = src / name
         if not path.is_file():
@@ -116,7 +150,7 @@ def disable_services(src, files):
             text = original = path.read_text(encoding='utf-8')
         except UnicodeDecodeError:
             continue
-        for index, (old, new, _) in enumerate(SERVICE_EDITS):
+        for index, (old, new, _) in enumerate(edits):
             counts[index] += text.count(old)
             text = text.replace(old, new)
         if text != original:
@@ -124,7 +158,7 @@ def disable_services(src, files):
         for word in FORBIDDEN:
             if word in text:
                 sys.exit(f'{name} still names {word}')
-    for (old, _, least), count in zip(SERVICE_EDITS, counts):
+    for (old, _, least), count in zip(edits, counts):
         if count < least:
             sys.exit(f'expected {least} of {old!r}, found {count}')
     return counts
@@ -166,18 +200,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--src', type=Path, required=True)
     parser.add_argument('--helium', type=Path, required=True)
+    parser.add_argument('--platform', type=Path,
+                        help='platform repository whose patches were applied')
     parser.add_argument('--skip-strings', action='store_true')
     args = parser.parse_args()
 
     files = patched_files(args.helium)
-    counts = disable_services(args.src, files)
+    edits = SERVICE_EDITS + SCHEME_EDITS
+    if args.platform:
+        files = patched_files(args.platform, files)
+        edits = edits + LINUX_EDITS
+    counts = apply_edits(args.src, files, edits)
     names = NAME_FILES + [f for f in files if f.endswith(NAME_SUFFIXES)]
     renamed = rename_in_files(args.src, names)
     if renamed < 6:
         sys.exit(f'expected the name in at least 6 places, found {renamed}')
     if not args.skip_strings:
         rename_strings(args.src, args.helium)
-    print(f'aurelia-rebrand: service edits {counts}, name edits {renamed}')
+    print(f'aurelia-rebrand: edits {counts}, name edits {renamed}')
 
 
 if __name__ == '__main__':
