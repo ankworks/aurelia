@@ -89,6 +89,11 @@ describe('staged Windows build script', () => {
     expect(stage).not.toContain('Could not prune files');
   });
 
+  it('keeps the build scripts importable for worker processes', () => {
+    expect(stage).toContain('sys.path.insert(0, str(utils_dir))');
+    expect(stage).not.toContain('sys.path.pop(');
+  });
+
   it('rebrands the browser and NSIS installer to Aurelia', () => {
     expect(stage).toContain('aurelia-rebrand.py');
     expect(stage).toContain('!define PRODUCT_NAME "Aurelia"');

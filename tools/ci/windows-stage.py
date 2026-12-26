@@ -290,7 +290,8 @@ def prepare():
     import prune_binaries
     import replace_resources
     from _common import ExtractorEnum, USE_REGISTRY
-    sys.path.pop(0)
+    # The path stays: renaming and translating run in worker processes, and on
+    # Windows a worker starts from scratch and must import these modules itself.
 
     src = dest / 'build' / 'src'
     dl_cache = dest / 'build' / 'download_cache'
