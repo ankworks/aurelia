@@ -261,7 +261,8 @@ def _runner_gn_args(helium_dir, dest):
           (dest / 'flags.windows.gn').read_text(encoding='utf-8')
     drop = re.compile(
         r'^\s*(is_official_build|chrome_pgo_phase|symbol_level|'
-        r'blink_symbol_level|v8_symbol_level)\s*=.*$',
+        r'blink_symbol_level|v8_symbol_level|enable_precompiled_headers|'
+        r'dcheck_always_on)\s*=.*$',
         re.M,
     )
     cleaned = drop.sub('', raw).strip()
@@ -271,6 +272,12 @@ def _runner_gn_args(helium_dir, dest):
         'symbol_level=0',
         'blink_symbol_level=0',
         'v8_symbol_level=0',
+        # Turning the official build off switches these two on. Upstream builds
+        # with neither: precompiled headers fail to compile with this tree
+        # (build/precompile.cc: "missing 'export module' declaration"), and
+        # debug checks slow the browser down and abort it when one fails.
+        'enable_precompiled_headers=false',
+        'dcheck_always_on=false',
     ])
     return cleaned + '\n' + overrides + '\n'
 
