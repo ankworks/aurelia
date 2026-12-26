@@ -114,6 +114,40 @@ describe('renaming the patched source to Aurelia', () => {
   });
 });
 
+const read = (dir, file) => readFileSync(path.join(dir, file), 'utf8');
+
+describe("Aurelia's logo", () => {
+  it('replaces every logo file the upstream resource list installs', () => {
+    const root = treeFromPatches();
+    const branding = path.join(REPO_ROOT, 'chromium/branding');
+    const output = execFileSync(
+      'python3',
+      [
+        SCRIPT,
+        '--src',
+        root,
+        '--helium',
+        HELIUM,
+        '--branding',
+        branding,
+        '--skip-strings',
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(output).toMatch(/\d+ logo files/);
+    expect(read(root, 'chrome/app/vector_icons/chrome_product.icon')).toBe(
+      read(branding, 'product_logo.icon'),
+    );
+    for (const size of [16, 256]) {
+      const png = readFileSync(
+        path.join(root, `chrome/app/theme/chromium/product_logo_${size}.png`),
+      );
+      expect(png.readUInt32BE(16)).toBe(size);
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
 describe('staged build wiring', () => {
   const stage = readFileSync(
     path.join(REPO_ROOT, 'tools/ci/helium-linux-stage.sh'),

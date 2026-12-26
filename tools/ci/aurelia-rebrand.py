@@ -13,7 +13,7 @@ applied to the Chromium tree, and before the build files are generated:
 Every edit is counted. If an expected line is not found the script fails, so a
 change upstream cannot silently leave Helium's name or servers in a build.
 
-Not done here: icons, the names of the built files, and identifiers in the
+Not done here: the page favicons, the names of the built files, and identifiers in the
 source. See docs/HELIUM-BASE.md.
 """
 import argparse
@@ -82,6 +82,39 @@ LINUX_EDITS = [
     ('MAINTMAIL="helium@imput.net"',
      'MAINTMAIL="365034989+rogeliobechtelar@users.noreply.github.com"', 1),
 ]
+
+# Names the Windows platform patches give the installer, registry and AppID.
+# Internal archive names (helium.7z, Helium-bin) stay aligned with setup.exe.
+WINDOWS_EDITS = [
+    ('kCompanyPathName[] = L"imput"', 'kCompanyPathName[] = L"ankworks"', 1),
+    ('kProductPathName[] = L"Helium"', 'kProductPathName[] = L"Aurelia"', 1),
+    ('kSafeBrowsingName[] = "helium"', 'kSafeBrowsingName[] = "aurelia"', 1),
+    ('.base_app_name = L"Helium"', '.base_app_name = L"Aurelia"', 1),
+    ('.base_app_id = L"Helium"', '.base_app_id = L"Aurelia"', 1),
+    ('.browser_prog_id_prefix = L"HeliumHTM"',
+     '.browser_prog_id_prefix = L"AureliaHTM"', 1),
+    ('L"Helium HTML Document"', 'L"Aurelia HTML Document"', 1),
+    ('.direct_launch_url_scheme = "helium"',
+     '.direct_launch_url_scheme = "aurelia"', 1),
+    ('.pdf_prog_id_prefix = L"HeliumPDF"',
+     '.pdf_prog_id_prefix = L"AureliaPDF"', 1),
+    ('L"Helium PDF Document"', 'L"Aurelia PDF Document"', 1),
+    (r'L"SOFTWARE\\Policies\\Helium"', r'L"SOFTWARE\\Policies\\Aurelia"', 1),
+    (r"'SOFTWARE\\\\Policies\\\\Helium'", r"'SOFTWARE\\\\Policies\\\\Aurelia'", 1),
+    (r"'Software\\Policies\\Helium'", r"'Software\\Policies\\Aurelia'", 1),
+    (r"'Software\\Policies\\Helium\\Recommended'",
+     r"'Software\\Policies\\Aurelia\\Recommended'", 1),
+    ("'app_name': 'Helium'", "'app_name': 'Aurelia'", 1),
+    ("'chromium': 'Helium'", "'chromium': 'Aurelia'", 1),
+    ("'chromium_recommended': 'Helium - {doc_recommended}'",
+     "'chromium_recommended': 'Aurelia - {doc_recommended}'", 1),
+]
+
+WINDOWS_ICO_TARGETS = (
+    'chrome/app/theme/chromium/win/chromium.ico',
+    'chrome/app/theme/chromium/win/chromium_doc.ico',
+    'chrome/app/theme/chromium/win/chromium_pdf.ico',
+)
 
 FORBIDDEN = ('helium.computer', 'helium.imput.net')
 
@@ -196,25 +229,68 @@ def rename_strings(src, helium):
                        stdout=subprocess.DEVNULL)
 
 
+def replace_icons(src, helium, branding):
+    """Puts Aurelia's logo wherever Helium's resource list put Helium's."""
+    listing = helium / 'resources' / 'helium_resources.txt'
+    count = 0
+    for line in listing.read_text(encoding='utf-8').splitlines():
+        parts = line.split('#')[0].split()
+        if len(parts) != 2:
+            continue
+        source, target = parts
+        for prefix, folder in (('branding/', ''),
+                               ('generated/product_icon/', 'product_icon/')):
+            if not source.startswith(prefix):
+                continue
+            own = branding / (folder + source[len(prefix):])
+            if not own.is_file():
+                sys.exit(f'no Aurelia file for {source}')
+            (src / target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(own, src / target)
+            count += 1
+    ico = branding / 'app.ico'
+    if ico.is_file():
+        for target in WINDOWS_ICO_TARGETS:
+            dest = src / target
+            if dest.parent.is_dir() or dest.is_file():
+                shutil.copyfile(ico, dest)
+                count += 1
+    if count < 20:
+        sys.exit(f'expected at least 20 logo files, replaced {count}')
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--src', type=Path, required=True)
     parser.add_argument('--helium', type=Path, required=True)
     parser.add_argument('--platform', type=Path,
                         help='platform repository whose patches were applied')
+    parser.add_argument('--branding', type=Path,
+                        help="folder with Aurelia's logo files")
     parser.add_argument('--skip-strings', action='store_true')
     args = parser.parse_args()
 
     files = patched_files(args.helium)
     edits = SERVICE_EDITS + SCHEME_EDITS
     if args.platform:
-        files = patched_files(args.platform, files)
-        edits = edits + LINUX_EDITS
+        platform_files = patched_files(args.platform)
+        files = files + [f for f in platform_files if f not in files]
+        if 'chrome/install_static/chromium_install_modes.h' in platform_files:
+            edits = edits + WINDOWS_EDITS
+        else:
+            edits = edits + LINUX_EDITS
     counts = apply_edits(args.src, files, edits)
     names = NAME_FILES + [f for f in files if f.endswith(NAME_SUFFIXES)]
     renamed = rename_in_files(args.src, names)
     if renamed < 6:
         sys.exit(f'expected the name in at least 6 places, found {renamed}')
+    if args.branding:
+        from render_logo import render
+        with tempfile.TemporaryDirectory() as drawn:
+            render(args.branding, Path(drawn))
+            icons = replace_icons(args.src, args.helium, Path(drawn))
+        print(f'aurelia-rebrand: {icons} logo files')
     if not args.skip_strings:
         rename_strings(args.src, args.helium)
     print(f'aurelia-rebrand: edits {counts}, name edits {renamed}')

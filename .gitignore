@@ -71,3 +71,5 @@ Thumbs.db
 npm-debug.log*
 /helium-linux/
 __pycache__/
+/helium-windows/
+/aurelia-win-dist/

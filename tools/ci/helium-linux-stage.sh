@@ -47,6 +47,8 @@ fetch() {
 
   cp "${repo_root}/tools/ci/helium-linux-entry.sh" "${platform_dir}/aurelia-entry.sh"
   cp "${repo_root}/tools/ci/aurelia-rebrand.py" "${platform_dir}/aurelia-rebrand.py"
+  cp "${repo_root}/tools/ci/render_logo.py" "${platform_dir}/render_logo.py"
+  cp -r "${repo_root}/chromium/branding" "${platform_dir}/aurelia-branding"
 }
 
 build_image() {
