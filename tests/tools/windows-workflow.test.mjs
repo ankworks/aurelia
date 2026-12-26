@@ -83,6 +83,9 @@ describe('staged Windows build script', () => {
     expect(stage).toContain("'rev-parse', 'HEAD:helium-chromium'");
     expect(stage).toContain("CHECKOUT_SCRIPTS = ('utils/clone.py',");
     expect(stage).toContain('httplib2==0.22.0');
+    expect(stage).toContain(
+      "'-o', str(Path('build', 'src')), '-p', 'win64'], cwd=dest)",
+    );
     expect(stage).not.toContain('Could not prune files');
   });
 

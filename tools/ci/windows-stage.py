@@ -268,7 +268,11 @@ def prepare():
 
     # Upstream's build action installs this before the checkout runs.
     run([sys.executable, '-m', 'pip', 'install', '--quiet', 'httplib2==0.22.0'])
-    run([sys.executable, str(utils_dir / 'clone.py'), '-o', str(src), '-p', 'win64'])
+    # Called as upstream calls it: from the platform directory, with a relative
+    # output path. This clone.py writes the path into a Python config file,
+    # where C:\aurelia-win\build would turn "\a" and "\b" into control characters.
+    run([sys.executable, str(Path('helium-chromium', 'utils', 'clone.py')),
+         '-o', str(Path('build', 'src')), '-p', 'win64'], cwd=dest)
 
     win_dl = downloads.DownloadInfo([dest / 'downloads.ini'])
     win_components = [c for c in win_dl if c != 'nodejs-linux']
