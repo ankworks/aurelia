@@ -79,6 +79,13 @@ describe('staged Windows build script', () => {
     expect(stage).toContain("GIT_CONFIG_VALUE_0='false'");
   });
 
+  it("checks out the source the way the platform's own pin does", () => {
+    expect(stage).toContain("'rev-parse', 'HEAD:helium-chromium'");
+    expect(stage).toContain("CHECKOUT_SCRIPTS = ('utils/clone.py',");
+    expect(stage).toContain('httplib2==0.22.0');
+    expect(stage).not.toContain('Could not prune files');
+  });
+
   it('rebrands the browser and NSIS installer to Aurelia', () => {
     expect(stage).toContain('aurelia-rebrand.py');
     expect(stage).toContain('!define PRODUCT_NAME "Aurelia"');
