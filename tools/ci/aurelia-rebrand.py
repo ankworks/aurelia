@@ -168,7 +168,7 @@ def rename_in_files(src, files):
                                 'COMPANY_SHORTNAME=The Aurelia Authors')
         text, count = rename_words(text)
         if count:
-            path.write_text(text, encoding='utf-8')
+            path.write_text(text, encoding='utf-8', newline='\n')
             total += count
     return total
 
@@ -187,7 +187,7 @@ def apply_edits(src, files, edits):
             counts[index] += text.count(old)
             text = text.replace(old, new)
         if text != original:
-            path.write_text(text, encoding='utf-8')
+            path.write_text(text, encoding='utf-8', newline='\n')
         for word in FORBIDDEN:
             if word in text:
                 sys.exit(f'{name} still names {word}')
@@ -207,13 +207,13 @@ def patched_utils(helium, dest):
                           count=1, flags=re.S)
     if count != 1:
         sys.exit('name_substitution_utils.py: regex list not found')
-    path.write_text(text, encoding='utf-8')
+    path.write_text(text, encoding='utf-8', newline='\n')
     path = utils / 'name_substitution.py'
     text = path.read_text(encoding='utf-8')
     if text.count('\n    replacement_sanity()\n') != 1:
         sys.exit('name_substitution.py: sanity call not found')
     path.write_text(text.replace('\n    replacement_sanity()\n', '\n'),
-                    encoding='utf-8')
+                    encoding='utf-8', newline='\n')
     return utils
 
 
@@ -260,6 +260,8 @@ def replace_icons(src, helium, branding):
     return count
 
 
+# Files are written with newline='\\n': on Windows, text mode would turn every
+# edited source file into CRLF.
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--src', type=Path, required=True)

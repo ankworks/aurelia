@@ -55,12 +55,13 @@ def work_dir():
     if override:
         return Path(override)
     if os.name == 'nt':
-        candidates = [Path('D:/'), Path('C:/')]
-        best = max(
-            (d for d in candidates if d.exists()),
-            key=lambda d: shutil.disk_usage(d).free,
-        )
-        return best / 'aurelia-win'
+        # Every job of the chain must pick the same drive: the build tree
+        # holds absolute paths. Capacity is fixed per runner type, free space
+        # is not.
+        big = Path('D:/')
+        if big.exists() and shutil.disk_usage(big).total >= 100 * 1024 ** 3:
+            return big / 'aurelia-win'
+        return Path('C:/aurelia-win')
     return REPO_ROOT / 'helium-windows'
 
 
@@ -217,6 +218,44 @@ def _run_vc(args, cwd, timeout=None):
             return 42
 
 
+def _pip_tools():
+    # Upstream's build action installs these before every stage, on each
+    # fresh runner: the checkout, the icons and the build's formatter use them.
+    run([sys.executable, '-m', 'pip', 'install', '--quiet',
+         'httplib2==0.22.0', 'Pillow', 'clang-format'])
+
+
+def _install_formatter(src):
+    clang_format = shutil.which('clang-format')
+    if not clang_format:
+        sys.exit('clang-format not found on PATH')
+    formatter = src / 'buildtools' / 'win-format' / 'clang-format.exe'
+    formatter.parent.mkdir(parents=True, exist_ok=True)
+    # Left alone when unchanged, so a later stage does not rebuild what uses it.
+    if formatter.is_file() and formatter.read_bytes() == Path(clang_format).read_bytes():
+        return
+    formatter.unlink(missing_ok=True)
+    shutil.copyfile(clang_format, formatter)
+
+
+def _jobs():
+    """Upstream's limit on GitHub-hosted runners: one job per 3 GB of free memory."""
+    if os.name != 'nt' or os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
+        return []
+
+    class Memory(ctypes.Structure):
+        _fields_ = [('length', ctypes.c_ulong), ('load', ctypes.c_ulong),
+                    ('total', ctypes.c_ulonglong), ('available', ctypes.c_ulonglong),
+                    ('rest', ctypes.c_ulonglong * 5)]
+
+    memory = Memory()
+    memory.length = ctypes.sizeof(Memory)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(memory)):
+        return []
+    jobs = max(1, min(os.cpu_count() or 1, memory.available // (3 * 1024 ** 3)))
+    return ['-j', str(jobs)]
+
+
 def _runner_gn_args(helium_dir, dest):
     raw = (helium_dir / 'flags.gn').read_text(encoding='utf-8') + '\n' + \
           (dest / 'flags.windows.gn').read_text(encoding='utf-8')
@@ -266,8 +305,7 @@ def prepare():
         ExtractorEnum.WINRAR: USE_REGISTRY,
     }
 
-    # Upstream's build action installs this before the checkout runs.
-    run([sys.executable, '-m', 'pip', 'install', '--quiet', 'httplib2==0.22.0'])
+    _pip_tools()
     # Called as upstream calls it: from the platform directory, with a relative
     # output path. This clone.py writes the path into a Python config file,
     # where C:\aurelia-win\build would turn "\a" and "\b" into control characters.
@@ -370,13 +408,7 @@ def prepare():
         '--reapi_address=', '--reapi_instance=', '--reapi_backend_config_path=',
     ])
 
-    clang_format = shutil.which('clang-format')
-    if not clang_format:
-        sys.exit('clang-format not found on PATH')
-    formatter = src / 'buildtools' / 'win-format' / 'clang-format.exe'
-    formatter.parent.mkdir(parents=True, exist_ok=True)
-    formatter.unlink(missing_ok=True)
-    shutil.copyfile(clang_format, formatter)
+    _install_formatter(src)
 
     out_dir = src / 'out' / 'Default'
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -399,10 +431,12 @@ def compile_stage(final):
     dest = work_dir()
     src = dest / 'build' / 'src'
     out_dir = src / 'out' / 'Default'
+    _pip_tools()
+    _install_formatter(src)
     os.environ['SISO_PATH'] = str(src / 'third_party' / 'siso' / 'cipd' / 'siso.exe')
     limit = int(os.environ.get('AURELIA_BUILD_SECONDS', str(DEFAULT_BUILD_SECONDS)))
     cmd = [
-        sys.executable, 'third_party\\depot_tools\\autoninja.py',
+        sys.executable, 'third_party\\depot_tools\\autoninja.py', *_jobs(),
         '-C', 'out\\Default',
         'chrome', 'chromedriver', 'setup', 'mini_installer',
     ]
