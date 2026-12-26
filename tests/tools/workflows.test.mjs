@@ -45,6 +45,7 @@ describe('workflow deployment', () => {
       'chromium-helium-linux.yml',
       'chromium-hosted-windows-experiment.yml',
       'chromium-update-watch.yml',
+      'chromium-windows.yml',
       'ci-fast.yml',
     ]);
   });

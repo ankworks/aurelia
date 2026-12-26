@@ -35,5 +35,11 @@
     "commit": "52ad0e4b3c9716800fd7c6fcbf5aa3500a2d884e",
     "commitDate": "2026-10-09",
     "license": "GPL-3.0"
+  },
+  "windowsPlatform": {
+    "repository": "https://github.com/imputnet/helium-windows",
+    "commit": "3556eb13ac8bb9c5a7e42c87da9734dbe430bf18",
+    "commitDate": "2026-10-08",
+    "license": "GPL-3.0"
   }
 }

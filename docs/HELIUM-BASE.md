@@ -92,7 +92,9 @@ build.
    Aurelia; Helium's copyright lines stay. The browser's own pages are
    `aurelia://`. On Linux the profile directory is `aurelia`, the desktop file
    `aurelia.desktop`, and the package details name Aurelia and this
-   repository. Still Helium's: the icons and logo, the names of the built
+   repository. The logo and
+   application icons come from `chromium/branding/`. Still Helium's: the small
+   favicons of the internal pages, the names of the built
    files other than the launcher (`helium_crashpad_handler`, and the process
    and window class names tied to the binary name), and identifiers in the
    source. An existing Helium profile is not picked up.
@@ -119,3 +121,13 @@ Change `commit` in `config/upstream_helium.json`, run
 `node tools/chromium/upstream-helium.mjs --fetch`, then record the new
 `chromiumVersion`, `patchCount` and `treeSha256` (`--digest` prints it). The
 check refuses a commit made for a Chromium build other than the pinned one.
+
+## Windows build and installer
+
+`chromium-windows.yml` (started by hand) builds Windows x64 as a chain of up to
+ten jobs, using the platform scripts of `helium-windows` at the commit in
+`config/upstream_helium.json`. It packages an NSIS installer, Chromium's
+`mini_installer` and a portable zip, under the Aurelia name. The installers are
+not code-signed, so Windows will warn before running them.
+
+Not verified: the workflow has never run.
