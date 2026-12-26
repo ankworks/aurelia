@@ -74,6 +74,11 @@ describe('staged Windows build script', () => {
     );
   });
 
+  it('keeps git on the runner from rewriting line endings', () => {
+    expect(stage).toContain("GIT_CONFIG_KEY_0='core.autocrlf'");
+    expect(stage).toContain("GIT_CONFIG_VALUE_0='false'");
+  });
+
   it('rebrands the browser and NSIS installer to Aurelia', () => {
     expect(stage).toContain('aurelia-rebrand.py');
     expect(stage).toContain('!define PRODUCT_NAME "Aurelia"');

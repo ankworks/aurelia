@@ -443,6 +443,11 @@ def main():
         choices=('winsdk', 'fetch', 'prepare', 'build', 'final', 'export', 'import', 'package'),
     )
     args = parser.parse_args()
+    # Git for Windows on the runners turns line endings into CRLF. That breaks
+    # the comparison with the vendored copy, and patches must stay byte-exact.
+    # The variables reach every git this script and its helpers start.
+    os.environ.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.autocrlf',
+                      GIT_CONFIG_VALUE_0='false')
     dispatch = {
         'winsdk': winsdk,
         'fetch': fetch,
