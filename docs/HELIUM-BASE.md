@@ -130,4 +130,14 @@ ten jobs, using the platform scripts of `helium-windows` at the commit in
 `mini_installer` and a portable zip, under the Aurelia name. The installers are
 not code-signed, so Windows will warn before running them.
 
-Not verified: the workflow has never run.
+`helium-windows` at that commit was built with a Helium commit six commits
+older than the vendored one. In between, Helium rewrote its source checkout
+(`utils/clone.py`), and the Windows build steps depend on the older one: it
+fetches the Linux dependencies the pruning list names and runs no gclient
+hooks. The build therefore takes `utils/clone.py`, `utils/depot_tools.patch`
+and `utils/gsutil.patch` from the commit `helium-windows` pins, and stops if
+any other file under `utils/` differs. Patches, flags, lists and translations
+stay at the vendored commit.
+
+Not verified: no run has got past preparing the source. Two runs failed there,
+on line endings and on the checkout above.

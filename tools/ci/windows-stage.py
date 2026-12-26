@@ -69,6 +69,29 @@ def run(cmd, **kwargs):
     subprocess.run(cmd, check=True, **kwargs)
 
 
+# The platform scripts were written for the source checkout of the Helium commit
+# they pin: every Linux dependency, no gclient hooks, toolchains downloaded by
+# the build. Helium changed that checkout afterwards, so these three files come
+# from the pinned commit. Everything else stays at the vendored commit.
+CHECKOUT_SCRIPTS = ('utils/clone.py', 'utils/depot_tools.patch', 'utils/gsutil.patch')
+
+
+def restore_checkout_scripts(dest, helium_dir, repository):
+    pinned = subprocess.check_output(
+        ['git', '-C', str(dest), 'rev-parse', 'HEAD:helium-chromium'], text=True).strip()
+    git = ['git', '-C', str(helium_dir)]
+    run(git + ['fetch', '--quiet', '--depth', '1', repository, pinned])
+    changed = subprocess.check_output(
+        git + ['diff', '--name-only', 'HEAD', 'FETCH_HEAD', '--', 'utils'], text=True).split()
+    other = sorted(set(changed) - set(CHECKOUT_SCRIPTS))
+    if other:
+        sys.exit(f'build scripts differ from the platform pin {pinned} '
+                 f'in more than the checkout: {other}')
+    if changed:
+        run(git + ['checkout', '--quiet', 'FETCH_HEAD', '--'] + changed)
+    print(f'checkout scripts taken from {pinned}: {changed}', flush=True)
+
+
 def verify_tree_equal(left, right):
     dcmp = filecmp.dircmp(left, right)
     if dcmp.left_only or dcmp.right_only or dcmp.diff_files or dcmp.funny_files:
@@ -130,6 +153,7 @@ def fetch():
     verify_tree_equal(vendored / 'patches', helium_dir / 'patches')
     if (vendored / 'flags.gn').read_bytes() != (helium_dir / 'flags.gn').read_bytes():
         sys.exit('vendored flags.gn differs from fetched commit')
+    restore_checkout_scripts(dest, helium_dir, cfg['repository'])
 
     patch_nsi(dest / 'installer' / 'helium.nsi')
     print(f'fetch ok: {dest}', flush=True)
@@ -242,6 +266,8 @@ def prepare():
         ExtractorEnum.WINRAR: USE_REGISTRY,
     }
 
+    # Upstream's build action installs this before the checkout runs.
+    run([sys.executable, '-m', 'pip', 'install', '--quiet', 'httplib2==0.22.0'])
     run([sys.executable, str(utils_dir / 'clone.py'), '-o', str(src), '-p', 'win64'])
 
     win_dl = downloads.DownloadInfo([dest / 'downloads.ini'])
@@ -254,11 +280,14 @@ def prepare():
     downloads.check_downloads(deps, dl_cache, None)
     downloads.unpack_downloads(deps, dl_cache, None, src, extractors)
 
-    unremovable = prune_binaries.prune_files(
+    missing = prune_binaries.prune_files(
         src, (helium_dir / 'pruning.list').read_text(encoding='utf-8').splitlines()
     )
-    if unremovable:
-        sys.exit(f'Could not prune files: {unremovable}')
+    # prune_files reports only entries that are not in the tree, so nothing is
+    # left behind. Upstream stopped treating this as an error as well.
+    if missing:
+        print(f'{len(missing)} pruning entries absent from this tree, '
+              f'for example {sorted(missing)[:3]}', flush=True)
 
     for sub in (
         src / 'third_party' / 'microsoft_dxheaders' / 'src',
