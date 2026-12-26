@@ -451,6 +451,19 @@ def compile_stage(final):
     sys.exit(rc or 1)
 
 
+def _sevenzip(args, cwd=None):
+    # 7-Zip exits with 1 for warnings: the Chromium tree holds a few links whose
+    # targets were pruned, and the archive is still complete. 2 and above are
+    # errors. Upstream ignores the exit code here altogether.
+    cmd = [shutil.which('7z') or '7z'] + args
+    print('+', ' '.join(cmd), flush=True)
+    code = subprocess.run(cmd, cwd=cwd).returncode
+    if code > 1:
+        sys.exit(f'7-Zip failed with exit code {code}')
+    if code == 1:
+        print('7-Zip reported warnings; continuing', flush=True)
+
+
 def export_cache():
     dest = work_dir()
     dl_cache = dest / 'build' / 'download_cache'
@@ -458,17 +471,18 @@ def export_cache():
         shutil.rmtree(dl_cache)
     if CACHE_ARCHIVE.exists():
         CACHE_ARCHIVE.unlink()
-    sevenz = shutil.which('7z') or '7z'
-    run([sevenz, 'a', '-t7z', '-mx=1', '-mmt=on', str(CACHE_ARCHIVE), 'build'],
-        cwd=dest)
+    _sevenzip(['a', '-t7z', '-mx=1', '-mmt=on', str(CACHE_ARCHIVE), 'build'], cwd=dest)
+    if not CACHE_ARCHIVE.is_file():
+        sys.exit('7-Zip did not write the build tree archive')
     print(f'exported {CACHE_ARCHIVE} ({CACHE_ARCHIVE.stat().st_size} bytes)', flush=True)
 
 
 def import_cache():
     dest = work_dir()
     dest.mkdir(parents=True, exist_ok=True)
-    sevenz = shutil.which('7z') or '7z'
-    run([sevenz, 'x', '-y', f'-o{dest}', str(CACHE_ARCHIVE)])
+    _sevenzip(['x', '-y', f'-o{dest}', str(CACHE_ARCHIVE)])
+    if not (dest / 'build' / 'src' / 'out' / 'Default' / 'args.gn').is_file():
+        sys.exit('the restored build tree has no out/Default/args.gn')
     CACHE_ARCHIVE.unlink(missing_ok=True)
     usage = shutil.disk_usage(dest)
     print(f'disk free at {dest}: {usage.free // (1024 ** 3)} GB', flush=True)

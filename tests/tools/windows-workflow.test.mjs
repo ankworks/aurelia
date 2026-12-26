@@ -94,6 +94,11 @@ describe('staged Windows build script', () => {
     expect(stage).not.toContain('sys.path.pop(');
   });
 
+  it('treats 7-Zip warnings as success and errors as failure', () => {
+    expect(stage).toContain('if code > 1:');
+    expect(stage.match(/_sevenzip\(\[/g)).toHaveLength(2);
+  });
+
   it('rebrands the browser and NSIS installer to Aurelia', () => {
     expect(stage).toContain('aurelia-rebrand.py');
     expect(stage).toContain('!define PRODUCT_NAME "Aurelia"');
