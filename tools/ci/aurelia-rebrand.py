@@ -17,6 +17,7 @@ Not done here: the page favicons, the names of the built files, and identifiers 
 source. See docs/HELIUM-BASE.md.
 """
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -217,7 +218,44 @@ def patched_utils(helium, dest):
     return utils
 
 
+DECLARATION = re.compile(r'\A\ufeff?\s*<\?xml[^>]*\?>\s*')
+
+
+def undeclared_string_files(src):
+    """String files (.grd, .grdp) that do not start with an XML declaration."""
+    found = []
+    for root, dirs, names in os.walk(src):
+        if Path(root) == Path(src) and 'out' in dirs:
+            dirs.remove('out')
+        for name in names:
+            if not name.endswith(('.grd', '.grdp')):
+                continue
+            path = Path(root) / name
+            with open(path, encoding='utf-8', errors='replace') as file:
+                if not DECLARATION.match(file.read(200)):
+                    found.append(path)
+    return found
+
+
+def drop_added_declarations(paths):
+    """Removes the XML declaration the name substitution put on these files.
+
+    Helium's substitution writes every file it changes with a declaration. The
+    onboarding page's strings have none, and the script that reads them
+    (generate-i18n.mts) expects <grit-part> first and fails otherwise.
+    """
+    count = 0
+    for path in paths:
+        text = path.read_text(encoding='utf-8')
+        stripped = DECLARATION.sub('', text, count=1)
+        if stripped != text:
+            path.write_text(stripped, encoding='utf-8', newline='\n')
+            count += 1
+    return count
+
+
 def rename_strings(src, helium):
+    undeclared = undeclared_string_files(src)
     with tempfile.TemporaryDirectory() as tmp:
         utils = patched_utils(helium, Path(tmp))
         subprocess.run([
@@ -227,6 +265,8 @@ def rename_strings(src, helium):
         ],
                        check=True,
                        stdout=subprocess.DEVNULL)
+    count = drop_added_declarations(undeclared)
+    print(f'aurelia-rebrand: {count} string files kept without a declaration')
 
 
 def replace_icons(src, helium, branding):
